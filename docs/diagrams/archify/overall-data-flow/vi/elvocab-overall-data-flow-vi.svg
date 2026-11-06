@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" lang="vi" aria-labelledby="title desc">
+  <title id="title">Luồng xử lý dữ liệu tổng thể của hệ thống ELVocab</title>
+  <desc id="desc">Sơ đồ thể hiện thao tác người dùng được xử lý cục bộ tại Frontend hoặc gửi qua Axios tới các lớp Backend, Prisma và PostgreSQL khi cần.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fbff"/><stop offset="1" stop-color="#eef4ff"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eef5ff"/><stop offset="1" stop-color="#dceaff"/></linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5f0ff"/><stop offset="1" stop-color="#e9ddff"/></linearGradient>
+    <linearGradient id="data" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eafbf5"/><stop offset="1" stop-color="#d2f5e7"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#334155" flood-opacity=".12"/></filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#506784"/></marker>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2563eb"/></marker>
+    <style>
+      text{font-family:"Segoe UI",Arial,sans-serif;fill:#172033}.title{font-size:34px;font-weight:750}.subtitle{font-size:17px;fill:#53657d}.zone{font-size:14px;font-weight:750;letter-spacing:1.5px}.node-title{font-size:19px;font-weight:700}.node-copy{font-size:14px;fill:#53657d}.small{font-size:13px;fill:#52657d}.edge{fill:none;stroke:#506784;stroke-width:3;marker-end:url(#arrow)}.edge-blue{fill:none;stroke:#2563eb;stroke-width:3.5;marker-end:url(#arrowBlue)}.edge-dash{fill:none;stroke:#73859d;stroke-width:2.5;stroke-dasharray:8 7;marker-end:url(#arrow)}.pill{font-size:13px;font-weight:650}.card{stroke-width:1.5;filter:url(#shadow)}
+    </style>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#bg)"/>
+  <circle cx="1460" cy="80" r="190" fill="#dbeafe" opacity=".35"/><circle cx="110" cy="925" r="210" fill="#ddd6fe" opacity=".28"/>
+  <text id="diagram-title" x="80" y="72" class="title">Luồng xử lý dữ liệu tổng thể của hệ thống ELVocab</text>
+  <text x="80" y="108" class="subtitle">Từ thao tác trên giao diện đến xử lý nghiệp vụ, truy cập dữ liệu khi cần và phản hồi kết quả</text>
+
+  <rect x="60" y="155" width="180" height="690" rx="26" fill="#fff" stroke="#d8e1ec"/>
+  <text x="88" y="190" class="zone" fill="#64748b">TƯƠNG TÁC</text>
+  <rect class="card" x="85" y="350" width="130" height="128" rx="22" fill="#fff" stroke="#cbd5e1"/>
+  <circle cx="150" cy="385" r="17" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><path d="M120 449c4-27 17-41 30-41s26 14 30 41" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="150" y="467" text-anchor="middle" class="node-title">Người dùng</text>
+
+  <rect x="270" y="155" width="410" height="690" rx="26" fill="#f8fbff" stroke="#bfd5f5" stroke-width="2"/>
+  <text x="300" y="190" class="zone" fill="#2563eb">FRONTEND · TRÌNH DUYỆT</text>
+  <rect class="card" x="300" y="255" width="350" height="128" rx="20" fill="url(#front)" stroke="#93baf2"/>
+  <text x="325" y="294" class="node-title">Giao diện React / Vite</text><text x="325" y="322" class="node-copy">Tiếp nhận thao tác và xác định</text><text x="325" y="344" class="node-copy">có cần gọi API hay không</text>
+  <rect class="card" x="300" y="440" width="350" height="112" rx="20" fill="#fff" stroke="#93baf2"/>
+  <text x="325" y="478" class="node-title">Axios / API service</text><text x="325" y="506" class="node-copy">Gửi request và nhận response HTTP</text>
+  <rect class="card" x="300" y="625" width="350" height="105" rx="20" fill="#fff8e8" stroke="#f0bf55"/>
+  <text x="325" y="664" class="node-title">Xử lý cục bộ tại Frontend</text><text x="325" y="692" class="node-copy">Cập nhật giao diện · không gọi Backend</text>
+  <rect x="325" y="756" width="300" height="48" rx="24" fill="#eaf2ff" stroke="#b8d2f7"/><text x="475" y="786" text-anchor="middle" class="pill" fill="#245ca8">Phản hồi giao diện cho người dùng</text>
+
+  <rect x="710" y="155" width="610" height="690" rx="26" fill="#fbf9ff" stroke="#cfbdf4" stroke-width="2"/>
+  <text x="740" y="190" class="zone" fill="#7c3aed">BACKEND · EXPRESS</text>
+  <rect class="card" x="745" y="255" width="540" height="105" rx="20" fill="url(#back)" stroke="#b69ae9"/>
+  <text x="770" y="294" class="node-title">Route / Middleware</text><text x="770" y="322" class="node-copy">Định tuyến · kiểm tra request · xác thực / phân quyền</text>
+  <rect class="card" x="745" y="400" width="250" height="105" rx="20" fill="#fff" stroke="#b69ae9"/>
+  <text x="770" y="440" class="node-title">Controller</text><text x="770" y="468" class="node-copy">Nhận input · tạo response</text>
+  <rect class="card" x="1035" y="400" width="250" height="105" rx="20" fill="#fff" stroke="#b69ae9"/>
+  <text x="1060" y="440" class="node-title">Service</text><text x="1060" y="468" class="node-copy">Xử lý nghiệp vụ</text>
+  <rect class="card" x="1035" y="590" width="250" height="105" rx="20" fill="#f7f3ff" stroke="#b69ae9"/>
+  <text x="1060" y="630" class="node-title">Repository / Prisma</text><text x="1060" y="658" class="node-copy">Truy cập dữ liệu khi cần</text>
+  <rect x="755" y="585" width="240" height="86" rx="18" fill="#fff" stroke="#d8ccef" stroke-dasharray="7 5"/><text x="875" y="620" text-anchor="middle" class="small">Service có thể trả kết quả</text><text x="875" y="643" text-anchor="middle" class="small">mà không truy cập database</text>
+  <rect x="755" y="728" width="530" height="58" rx="20" fill="#f2edff" stroke="#cbb8ee"/><text x="1020" y="752" text-anchor="middle" class="pill" fill="#6540a4">Response thành công hoặc lỗi</text><text x="1020" y="773" text-anchor="middle" class="small">Controller → Axios/API service → giao diện</text>
+
+  <rect x="1350" y="155" width="190" height="690" rx="26" fill="#f5fdf9" stroke="#9dddc4" stroke-width="2"/>
+  <text x="1380" y="190" class="zone" fill="#12805c">DỮ LIỆU</text>
+  <rect class="card" x="1375" y="545" width="140" height="150" rx="22" fill="url(#data)" stroke="#72c7a5"/>
+  <ellipse cx="1445" cy="580" rx="47" ry="17" fill="#c7efdf" stroke="#15956b" stroke-width="2"/><path d="M1398 580v72c0 10 21 18 47 18s47-8 47-18v-72" fill="#dff8ee" stroke="#15956b" stroke-width="2"/><path d="M1398 616c0 10 21 18 47 18s47-8 47-18" fill="none" stroke="#15956b" stroke-width="2"/>
+  <text x="1445" y="718" text-anchor="middle" class="node-title">PostgreSQL</text>
+
+  <path class="edge-blue" d="M215 414H270Q285 414 285 399V320H300"/><text x="247" y="395" class="pill" fill="#2563eb">Thao tác</text>
+  <path class="edge-blue" d="M475 383V425"/><rect x="490" y="393" width="92" height="26" rx="13" fill="#dbeafe"/><text x="536" y="411" text-anchor="middle" class="pill" fill="#2563eb">Cần API</text>
+  <path class="edge-dash" d="M390 383V605Q390 615 400 615V625"/><rect x="307" y="568" width="112" height="26" rx="13" fill="#fff4d6"/><text x="363" y="586" text-anchor="middle" class="pill" fill="#92630b">Không cần API</text>
+  <path class="edge-blue" d="M650 496H690Q710 496 710 476V326Q710 307 730 307H745"/><text x="668" y="475" class="pill" fill="#2563eb">HTTP request</text>
+  <path class="edge" d="M1015 360V380Q1015 390 995 390H870V400"/><text x="884" y="382" class="pill">Hợp lệ / được phép</text>
+  <path class="edge" d="M995 452H1035"/><text x="1015" y="439" text-anchor="middle" class="pill">Gọi</text>
+  <path class="edge" d="M1160 505V590"/><rect x="1170" y="535" width="105" height="26" rx="13" fill="#eee7fb"/><text x="1222" y="553" text-anchor="middle" class="pill" fill="#6b45a5">Cần dữ liệu</text>
+  <path class="edge" d="M1285 642H1375"/><text x="1330" y="627" text-anchor="middle" class="pill">Query</text>
+  <path class="edge-dash" d="M1035 470H1015Q1005 470 1005 520V628H995"/>
+  <path class="edge-blue" d="M755 757H680Q660 757 660 735V520Q660 496 640 496"/><text x="670" y="737" class="pill" fill="#2563eb">HTTP response</text>
+  <path class="edge-blue" d="M475 552V625"/><text x="490" y="593" class="pill" fill="#2563eb">Cập nhật UI</text>
+  <path class="edge-blue" d="M475 730V756"/>
+  <path class="edge-blue" d="M325 780H220Q200 780 200 760V500Q200 480 180 480"/>
+  <path class="edge-dash" d="M745 275H690Q670 275 670 245V225Q670 205 650 205H585"/><rect x="565" y="194" width="185" height="26" rx="13" fill="#feecec"/><text x="657" y="212" text-anchor="middle" class="pill" fill="#a33b3b">Request lỗi / không có quyền</text>
+
+  <rect x="270" y="875" width="820" height="76" rx="20" fill="#fff" stroke="#cbd5e1" stroke-dasharray="7 6"/>
+  <circle cx="310" cy="913" r="15" fill="#e0f2fe" stroke="#0284c7"/><text x="342" y="906" class="node-title" font-size="17">Nhánh trình duyệt đặc biệt</text><text x="342" y="932" class="node-copy">Web Speech API xử lý TTS / nhận diện giọng nói ngoài luồng Backend truyền thống.</text>
+  <path class="edge-dash" d="M475 845V875"/>
+  <rect x="1125" y="878" width="415" height="70" rx="18" fill="#f8fafc" stroke="#d2dbe6"/><text x="1150" y="908" class="small">Ghi chú: Không phải mọi thao tác đều gọi Backend;</text><text x="1150" y="931" class="small">không phải mọi request đều truy cập PostgreSQL.</text>
+</svg>

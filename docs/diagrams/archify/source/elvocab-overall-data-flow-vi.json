@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Luồng xử lý dữ liệu tổng thể của hệ thống ELVocab",
+    "locale": "vi",
+    "output": "docs/diagrams/archify/overall-data-flow/vi/elvocab-overall-data-flow-vi.html",
+    "note": "Mô tả khái quát luồng xử lý; không phải mọi thao tác đều gọi Backend và không phải mọi request đều truy cập PostgreSQL."
+  },
+  "components": [
+    { "id": "user", "label": "Người dùng", "role": "Khởi tạo thao tác" },
+    { "id": "frontend-ui", "label": "Giao diện React / Vite", "role": "Tiếp nhận thao tác và cập nhật trạng thái hiển thị" },
+    { "id": "local-processing", "label": "Xử lý cục bộ", "role": "Không gọi Backend khi thao tác chỉ cần trạng thái trình duyệt" },
+    { "id": "api-service", "label": "Axios / API service", "role": "Gửi HTTP request khi cần dữ liệu hoặc hành động phía server" },
+    { "id": "route-middleware", "label": "Express Route / Middleware", "role": "Định tuyến, xác thực, phân quyền và kiểm tra request" },
+    { "id": "controller", "label": "Controller", "role": "Nhận input, gọi Service và định dạng HTTP response" },
+    { "id": "service", "label": "Service", "role": "Xử lý nghiệp vụ; có thể trả kết quả mà không truy cập database" },
+    { "id": "repository-prisma", "label": "Repository / Prisma ORM", "role": "Truy vấn hoặc cập nhật dữ liệu khi nghiệp vụ yêu cầu" },
+    { "id": "postgresql", "label": "PostgreSQL", "role": "Lưu trữ dữ liệu lâu dài" },
+    { "id": "web-speech", "label": "Browser Web Speech API", "role": "Nhánh trình duyệt cho TTS / nhận diện giọng nói" }
+  ],
+  "connections": [
+    { "from": "user", "to": "frontend-ui", "label": "Thao tác trên giao diện" },
+    { "from": "frontend-ui", "to": "local-processing", "label": "Không cần API" },
+    { "from": "local-processing", "to": "frontend-ui", "label": "Cập nhật giao diện" },
+    { "from": "frontend-ui", "to": "api-service", "label": "Cần API" },
+    { "from": "api-service", "to": "route-middleware", "label": "HTTP request" },
+    { "from": "route-middleware", "to": "controller", "label": "Request hợp lệ / được phép" },
+    { "from": "route-middleware", "to": "api-service", "label": "Lỗi xác thực / phân quyền / request" },
+    { "from": "controller", "to": "service", "label": "Gọi xử lý nghiệp vụ" },
+    { "from": "service", "to": "repository-prisma", "label": "Cần truy cập dữ liệu" },
+    { "from": "repository-prisma", "to": "postgresql", "label": "Query / transaction" },
+    { "from": "service", "to": "controller", "label": "Kết quả hoặc lỗi; có thể không qua DB" },
+    { "from": "controller", "to": "api-service", "label": "HTTP response" },
+    { "from": "api-service", "to": "frontend-ui", "label": "Cập nhật trạng thái giao diện" },
+    { "from": "frontend-ui", "to": "web-speech", "label": "TTS / nhận diện giọng nói" },
+    { "from": "web-speech", "to": "frontend-ui", "label": "Kết quả tạm thời tại trình duyệt" }
+  ]
+}
