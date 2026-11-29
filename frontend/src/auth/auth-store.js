@@ -10,6 +10,7 @@ const INITIAL_STATE = Object.freeze({
   authError: null,
   sessionExpired: false,
   authenticationRecoveryRequired: false,
+  authenticationSession: null,
 });
 
 export function createAuthenticationStore(authService = defaultAuthService, leaderboard, announceSessionChange) {
@@ -30,8 +31,14 @@ export function createAuthenticationStore(authService = defaultAuthService, lead
 
   function setState(nextState, newSession = false) {
     const previousUser = state.user;
-    state = nextState;
-    if (newSession || previousUser?.id !== state.user?.id || previousUser?.role !== state.user?.role) {
+    const sessionChanged = newSession || previousUser?.id !== nextState.user?.id || previousUser?.role !== nextState.user?.role;
+    state = {
+      ...nextState,
+      authenticationSession: nextState.isAuthenticated
+        ? (sessionChanged ? {} : nextState.authenticationSession ?? state.authenticationSession ?? {})
+        : null,
+    };
+    if (sessionChanged) {
       leaderboard?.replace(state.user?.role === "USER");
     }
     listeners.forEach((listener) => listener());
@@ -120,9 +127,12 @@ export function createAuthenticationStore(authService = defaultAuthService, lead
     const read = ++sessionRead;
     if (resetLeaderboard) leaderboard?.replace(false);
     const hadAuthenticatedSession = state.isAuthenticated;
-    const previousState = state;
+    // A cross-tab session change invalidates the previous identity even if the recheck fails.
+    const previousState = resetLeaderboard && hadAuthenticatedSession
+      ? { ...state, authenticationSession: {} }
+      : state;
     setState({
-      ...state,
+      ...previousState,
       isLoading: true,
       authError: null,
       authenticationRecoveryRequired: false,

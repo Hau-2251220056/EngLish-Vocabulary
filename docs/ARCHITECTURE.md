@@ -1595,3 +1595,41 @@ three-item pages through the prior tail, with a 32-page bound, and replaces the
 list only after success. Operations serialize so stale responses cannot
 overwrite a newer count within one session. Logout or account switch resets the
 cache and aborts its pending operations.
+
+### AI Integration V1 extension
+
+Under HD-79, Vocabulary Assistant is the sole V1 release target. The Set
+Generator implementation is preserved and its release is **DEFERRED**.
+Both backend flags are independent and default off. Production activation
+remains **BLOCKED**.
+
+Prompts 339–341 designed and implemented two `USER`-authenticated `/api/ai`
+routes behind the existing frontend-to-Express proxy. The backend owns
+credentials, feature gating, bounded input/output, validation, timeouts and
+sanitized errors. It supports explicit non-Production mock injection via
+`createApp` and a real Gemini adapter using native Node `fetch`. The real
+adapter is available in guarded local TEST outside Vercel and fails closed
+when required configuration or the approved manifest is missing or invalid.
+Checkpoint 346 verified real Gemini in controlled TEST with Assistant enabled
+and Generator disabled.
+
+The manifest pins vocabulary and meaning IDs and a fingerprint of the
+English word, POS, Vietnamese gloss and CEFR. With the real adapter, both
+features check that fingerprint before dispatch. The Assistant sends only
+the English word, POS and Vietnamese gloss as vocabulary data. CEFR remains
+internal.
+
+The generator projects a bounded, deterministic candidate list from canonical
+vocabulary senses filtered by CEFR. The learner reviews an in-memory draft and
+explicitly saves it via the existing private vocabulary set API. The assistant
+reads trusted set or owned review context and the displayed meaning in a
+bounded read-only transaction. Card results can expose an optional eligibility
+boolean when the active provider permits the displayed sense. If that lookup fails, normal card data is
+returned. Successful Assistant results are cached in frontend RAM without time-based
+expiry, with a 32-entry bound per authenticated learning session. The cache is cleared
+when the session ends or the account changes or logs out. Only AI-specific UI uses
+these operations. The existing learning transactions and Storage remain outside
+the integration. The integration requires no Prisma schema change, migration or
+new tables and retains no AI history or persistent quota. In-memory limits are
+best-effort per runtime instance. [Design and activation gates](plans/AI_INTEGRATION_V1_PLAN.md)
+and [current verification and limitations](FEATURE_STATUS.md#ai-integration-v1-current-status).

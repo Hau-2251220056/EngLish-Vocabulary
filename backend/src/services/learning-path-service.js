@@ -190,12 +190,12 @@ export function createLearningPathActivityAuthorizer({ createLearningPathReposit
   if (typeof createLearningPathRepository !== "function") {
     throw new TypeError("Learning Path repository factory is required.");
   }
-  return async function authorizeSetActivity(transaction, userId, setId) {
+  return async function authorizeSetActivity(transaction, userId, setId, { readOnly = false } = {}) {
     validateUuid(userId);
     validateUuid(setId);
     if (!transaction) throw new TypeError("Activity authorization requires a transaction client.");
     const paths = createLearningPathRepository(transaction);
-    const set = await paths.lockActivitySetClassification(setId);
+    const set = await (readOnly ? paths.readActivitySetClassification(setId) : paths.lockActivitySetClassification(setId));
     if (!set?.is_public || !LEVEL_INDEX.has(set.cefr_level)) return;
     const state = await paths.findPathState(userId);
     const highestUnlockedIndex = LEVEL_INDEX.get(state?.highest_unlocked_level ?? "A1") ?? 0;

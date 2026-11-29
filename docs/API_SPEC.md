@@ -2217,3 +2217,92 @@ using only the projected label. Prompt 332 supported the UTC interpretation
 for all 15 existing TEST reward timestamps. Prompt 335 supported it for all
 112 existing Production reward timestamps in the observed snapshot.
 [Full field contract and evidence](plans/LEADERBOARD_V1_PLAN.md)
+
+## AI Integration V1
+
+**Current scope (HD-79).** Vocabulary Assistant is the sole V1 release target.
+The Set Generator endpoint and implementation are retained. Its release is
+**DEFERRED** and its flag stays off for V1. The two backend feature flags are
+independent and default to `false`. The real Gemini adapter is wired into the
+backend and was verified in controlled local TEST with Assistant on and
+Generator off. Production activation remains **BLOCKED**.
+
+Prompts 340 and 341 introduced the Generator and Assistant contracts for
+mock verification. AI POST routes require an authenticated `USER`,
+`Content-Type: application/json` and `X-ELVocab-AI: 1`. Reject incompatible
+Fetch Metadata when present. Reject unknown keys and coerced values. Request
+JSON is limited to 4 KiB. Use the existing `{ success: true, data }` and
+`{ success: false, error: { code, message } }` envelopes with
+`Cache-Control: private, no-store`. The existing `/api/auth/me` success data
+adds optional `capabilities.ai_set_generator` and
+`capabilities.ai_vocabulary_assistant` booleans for signed-in UI visibility.
+Successful password and Google login carry the same optional capability on
+their existing `data.user` projection. Absent capability means disabled.
+Routes enforce capability and scope independently. The backend can inject a
+mock in non-Production composition or select the real adapter in guarded local
+TEST outside Vercel with valid configuration and an approved-senses manifest.
+See [verification, limitations and acceptance status](FEATURE_STATUS.md#ai-integration-v1-current-status).
+
+### `POST /api/ai/set-drafts`
+
+This contract is retained for the deferred Generator. With its flag disabled,
+an authenticated, valid request returns `503 AI_DISABLED`.
+
+Request fields are `prompt` (trimmed string, 1–300 Unicode code points),
+`cefr_level` (`A1`, `A2`, `B1`, `B2`, `C1`) and `count` (integer `10`, `15`,
+`20`). Success data has `status`, `requested_count`, `returned_count` and
+`draft`. `draft` is `null` when `returned_count` is zero. Otherwise it contains
+`name` (1–100 characters), `description` (string, up to 500), `cefr_level`
+(the requested value) and ordered `items`. Each item contains `vocabulary_id`
+and `meaning_id` (UUIDs), `word`, `part_of_speech` and `meaning_vi` (canonical
+strings) and `cefr_level` (the selected sense's level). The complete projection
+is returned in one response. Array length equals `returned_count`. Status is
+`complete` for a full list, `partial` for 1 to `count - 1` and `empty` for 0.
+
+Generating never persists a set. The editor submits the user-approved metadata
+and ordered `{ vocabulary_id }` items via existing `POST /api/my/vocabulary-sets`.
+Omit `topic_id` and cover fields.
+
+### `POST /api/ai/vocabulary-explanations`
+
+Input is `{ vocabulary_id, meaning_id, context }`. Both IDs are UUIDs. `context`
+is exactly `{ kind: "set", set_id }` for NORMAL/set SRS or
+`{ kind: "global_review", session_id }` for an owned Global Review session.
+Context IDs are UUIDs. Card/meaning eligibility is a server-derived boolean
+`ai_explanation_eligible` on the displayed sense projection. Missing means
+unavailable. The POST always rechecks current access and exact sense identity.
+
+Set context requires current public or owned private set access, vocabulary
+membership and the existing CEFR activity authorization. Global Review requires
+membership in the authenticated user's active GLOBAL/SRS snapshot and current
+review reachability. Canonical vocabulary in an accessible private set can
+qualify for controlled TEST when the exact sense matches the approved manifest.
+User-created vocabulary is ineligible. The real Assistant sends only `word`,
+`part_of_speech` and `meaning_vi` as vocabulary data. CEFR is retained in the
+internal fingerprint. Production data-sharing rights remain an activation gate.
+
+Success data contains exactly the three sections below. All value strings are
+trimmed and nonempty. Lengths are in Unicode code points. Arrays may be empty
+when that detail does not apply. Each section and all listed keys are required.
+
+| Section | Fields |
+| --- | --- |
+| `usage` | `contexts`: up to 3 strings × 180; `confusables`: up to 3 `{ word, distinction }` objects, 60/180; `common_errors`: up to 3 strings × 180. |
+| `expansion` | `collocations`: up to 4 strings × 100; `examples`: up to 3 `{ en, vi }` pairs, 180 for each field. |
+| `memory` | `tip`: one string up to 240. |
+
+### Shared status mapping
+
+| HTTP | Code and condition |
+| --- | --- |
+| `400` / `413` / `415` | `AI_INVALID_INPUT` for invalid JSON or fields, `AI_REQUEST_TOO_LARGE` for body cap, `AI_UNSUPPORTED_MEDIA_TYPE` for non-JSON. |
+| `401` / `403` | Existing authentication/role errors; `AI_ORIGIN_FORBIDDEN` for a rejected request origin check. |
+| `404` | `AI_CONTEXT_NOT_FOUND` for unknown, inaccessible or ineligible vocabulary, meaning or learning context, to avoid disclosing record presence. |
+| `429` | `AI_RATE_LIMITED` for local admission or upstream quota. Include safe `Retry-After` when available. |
+| `502` | `AI_INVALID_PROVIDER_OUTPUT` for invalid JSON/schema or unsupported candidate identifiers. |
+| `503` | `AI_DISABLED` if feature, audience or config is disabled, or `AI_PROVIDER_UNAVAILABLE` for a transient upstream failure. |
+| `504` | `AI_TIMEOUT` when the request exceeds its assigned budget. |
+
+Error text is user-safe. Provider details stay out of the envelope. Retry is
+explicit. Both routes share the same in-memory USER and instance limits. See
+the [technical plan](plans/AI_INTEGRATION_V1_PLAN.md).

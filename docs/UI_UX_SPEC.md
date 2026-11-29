@@ -1841,3 +1841,99 @@ HUMAN accepted the implemented visual design and mobile podium. Chromium mock
 verification covered 320, 390, 768 and 1440px. HUMAN confirmed Production
 acceptance after release. Individual Production scenario results were not
 reported. [Acceptance and performance evidence](FEATURE_STATUS.md#prompt-337--leaderboard-v1-production-release-and-stable-graduation-checkpoint-2026-11-27)
+
+## AI Integration V1
+
+HD-79 limits the V1 release to Vocabulary Assistant. The Set Generator
+implementation is retained with release **DEFERRED**. Availability follows
+independent backend flags, both off by default. Real Gemini was verified for
+Assistant in controlled TEST. Production activation remains **BLOCKED**.
+The Assistant UI has HUMAN Visual Acceptance **ACCEPTED**.
+
+Prompts 339–341 designed and implemented both flows, beginning with mock
+verification. Neither flow adds a page or sidebar entry. Where available,
+each flow shows Vietnamese privacy disclosure before provider submission and
+identifies AI output as supplementary and potentially inaccurate.
+See [verification, limitations and acceptance status](FEATURE_STATUS.md#ai-integration-v1-current-status).
+
+### AI Set Generator (deferred)
+
+The retained interface below applies when Generator is enabled for
+verification. Its entry is hidden with the V1 Generator flag off, and
+the manual **Tạo bộ từ** action remains available.
+
+Place **Tạo bằng AI** beside the create action in **Bộ từ của tôi**. Use a
+dialog about 500px wide with 16px mobile side margins and scrollable content.
+The AI entry shares the Ocean AI pill with the Flashcard **Giải thích AI**
+entry. The palette is purple `#A855F7`, indigo `#6366F1` and sky blue
+`#0EA5E9`. Use contrast-adjusted stops `#9C43EC`, `#5E61ED` and `#077BAD`
+behind the white label and Sparkles, with a subtle inset highlight and
+soft shadow. The purple and indigo exception applies only to those two
+entry buttons. The normal **Tạo bộ từ** action keeps its primary style.
+
+The three fields are the learning request (300 characters maximum), CEFR
+A1–C1 (default A2), and 10, 15 or 20 words (default 15). The prompt placeholder
+is **Ví dụ: Từ vựng giao tiếp khi đi du lịch...**. Preserve the counter and
+Gemini disclosure. CEFR and count use compact, left-aligned radio chips with
+44px touch targets, blue selected styling and wrapping when needed.
+The standard primary **Tạo gợi ý** button shows a spinner and **Đang tạo...**
+without shifting the dialog. A live region announces loading. Inputs stay
+locked during the request and the standard secondary **Hủy** remains
+available. Errors preserve inputs for explicit retry. Partial results show
+the actual number of words. Empty results retain the request for revision.
+
+Open the existing personal set editor with a prefilled title, description,
+selected CEFR and ordered list. Learners can edit title and description or
+add or remove existing words before confirming **Tạo bộ từ**. The draft
+search field includes distinct clear and magnifier buttons and supports
+Enter. Icon-only close, remove and add actions have accessible names,
+44px targets and visible focus. A disabled check identifies results already
+in the draft. Retain the draft if save fails. On ambiguous save, prompt the learner to check My Sets before any
+explicit retry. Saved sets start
+with the default cover. Existing post-save cover management remains available.
+
+### AI Vocabulary Assistant
+
+On the back of NORMAL, SRS and Global Review Flashcards, place the compact AI
+Sparkles pill after the CEFR badge in the POS row. Mobile label **AI** keeps
+the accessible name **Giải thích AI** and a minimum 44px touch target. Omit
+the action when the capability or selected sense is ineligible. Preserve
+existing card dimensions and learning controls.
+
+Use a layout-measured responsive presentation (`AiExplanationDialog`):
+- **Desktop right-side panel** (`availableRight >= 320px`, measured from the Flashcard `.learning-flip-stage` right edge with a 16px gap and 16px viewport margin; e.g., `1280px+` viewports): Render a non-modal fixed `<aside>` panel (`320–400px` wide) top-aligned with the Flashcard, preserving the centered Flashcard's exact position and dimensions, progress bar, header, navigation, and SRS rating controls without backdrop or focus trap. Panel height stays stable across consent, loading, error, and ready states.
+- **Narrow desktop, tablet, and mobile modal** (`availableRight < 320px`; e.g., `320px`, `390px`, `768px`, `1024px`, `1279px`): Render the ~540px modal `<dialog>` with 16px side margins, backdrop, and modal focus management.
+- Resizing across the threshold preserves the explanation, selected tab, and pending request without duplicate requests. When focus is inside Assistant, restore it to the equivalent control or the close button if that control is unavailable. Keyboard focus can leave the desktop panel.
+- On short desktops, the panel follows the Flashcard as the learning region scrolls, within viewport margins. The Assistant content scrolls independently.
+- Navigating to another card or flipping back to the front face closes the panel/modal without auto-requesting the next card. Keyboard shortcuts inside the surface do not flip, navigate, or rate cards.
+In the results state,
+the dialog/panel size is stable and bounded by the viewport. The header, tab bar
+and disclaimer footer stay stationary while the active panel scrolls
+internally. The first uncached explanation in the current login session
+shows the Gemini data-sharing disclosure and requires **Xem giải thích**
+in the standard primary style. Closing the disclosure sends no request.
+The disclosure covers the English word, part of speech, and Vietnamese meaning
+sent to Gemini. CEFR is used only for internal fingerprint verification.
+Once acknowledged, clicking the AI entry opens a cached result or loads
+the selected explanation directly, including after a change of word or
+learning session. The acknowledgement is scoped to the current in-memory
+login session and approved disclosure. Logout, account change, session
+termination or a disclosure/scope change requires confirmation again. A
+full reload or another tab also requires confirmation because the app
+keeps no shared or persistent acknowledgement. The disclaimer
+**Nội dung AI chỉ để tham khảo và có thể sai.** stays visible.
+Reopening a cached result in the same learning session shows it immediately,
+including after five minutes (HD-77).
+Only successful results are kept in RAM, up to 32, scoped by account, session,
+word and meaning. The cache clears at session end, account switch or logout.
+Three compact left-aligned text tabs share a single result, **Cách dùng**,
+**Mở rộng** and **Ghi nhớ**. The active tab uses blue text and an underline
+above the full-width divider. Preserve arrow keys, Home, End and 44px targets.
+Offer loading, user-safe error, explicit retry and close. Keep close available
+during load. Only the modal traps focus. Both presentations support Escape and
+restore focus to the trigger when closed from inside Assistant. Escape from a
+learning control closes the desktop panel and keeps focus on that control.
+Interactions inside Assistant preserve the current card, face and rating
+state. Leaving the learning screen
+cancels a pending client request. Successful results can be reused on return
+to the same active learning context in the same login session.

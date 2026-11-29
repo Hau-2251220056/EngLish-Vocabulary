@@ -1,6 +1,12 @@
 // @ts-nocheck
 // Importable application factory shared by local, test, and Vercel entry points.
 import cookieParser from "cookie-parser";
+import { createAiRouter } from "./routes/ai-routes.js";
+import { createAiController } from "./controllers/ai-controller.js";
+import { createAiVocabularyRepository } from "./repositories/ai-vocabulary-repository.js";
+import { createAiService, createExplanationEligibilityProjection } from "./services/ai-service.js";
+import { createAiRateLimiter } from "./services/ai-rate-limiter.js";
+import { readAiSettings, resolveLocalGemini } from "./services/gemini-provider.js";
 import express from "express";
 import { createAuthenticationController } from "./controllers/auth-controller.js";
 import { createTopicController } from "./controllers/topic-controller.js";
@@ -80,7 +86,7 @@ import { createLoginAbuseKeyFactory } from "./security/login-abuse-keys.js";
 
 const TEST_LOGIN_ABUSE_SECRET = "test-only-login-abuse-secret-32-characters";
 
-export function createApp({ prisma, learningNow, coverStorage, coverImageProcessor, diagnosticLogger, loginAbuseSecret, loginAbuseProxyMode, googleClientId, googleAllowedOrigins, googleOauthClient } = {}) {
+export function createApp({ prisma, learningNow, coverStorage, coverImageProcessor, diagnosticLogger, loginAbuseSecret, loginAbuseProxyMode, googleClientId, googleAllowedOrigins, googleOauthClient, aiDevelopment } = {}) {
   if (!prisma) {
     throw new TypeError("A Prisma client is required to create the application.");
   }
@@ -130,10 +136,21 @@ export function createApp({ prisma, learningNow, coverStorage, coverImageProcess
   const authenticationMiddleware = createAuthenticationMiddleware({
     authenticationService,
   });
+  const aiLogger = diagnosticLogger ?? console;
+  const aiSettings = readAiSettings(aiDevelopment?.env ?? process.env, aiLogger);
+  const mockAiProvider = process.env.NODE_ENV !== "production" ? aiDevelopment?.provider : undefined;
+  // Development injection stays isolated from real provider selection.
+  const gemini = aiDevelopment ? null : resolveLocalGemini(process.env, aiSettings, aiLogger);
+  const configuredAiProvider = mockAiProvider ?? gemini?.provider;
+  const aiProvider = aiSettings.setGenerator ? configuredAiProvider : undefined;
+  const explanationProvider = aiSettings.vocabularyAssistant ? configuredAiProvider : undefined;
+  const aiCapabilities = aiProvider || explanationProvider
+    ? { ai_set_generator: Boolean(aiProvider), ai_vocabulary_assistant: Boolean(explanationProvider) } : undefined;
   const authenticationController = createAuthenticationController({
     authenticationService,
     googleAuthenticationService,
     googleAllowedOrigins: resolvedGoogleOrigins,
+    aiCapabilities,
   });
   const authRouter = createAuthenticationRouter({
     authenticationController,
@@ -204,6 +221,12 @@ export function createApp({ prisma, learningNow, coverStorage, coverImageProcess
     createLearningRepository,
     createLearningPathRepository,
   });
+  const aiRepository = aiDevelopment?.repository ?? createAiVocabularyRepository(prisma, {
+    authorizeSetActivity, authorizeGlobalReview, now: learningNow, approvedMeaningIds: gemini?.approvedSenses.meaningIds,
+  });
+  const explainEligibility = explanationProvider
+    ? createExplanationEligibilityProjection(aiRepository, aiLogger, gemini?.approvedSenses.permits)
+    : undefined;
   const recordLearningPathFirstCredit = createLearningPathFirstCreditRecorder({
     createLearningPathRepository,
   });
@@ -212,7 +235,7 @@ export function createApp({ prisma, learningNow, coverStorage, coverImageProcess
     createSessionRepository: createLearningSessionRepository,
     ...(learningNow ? { now: learningNow } : {}),
   });
-  const learningPathController = createLearningPathController({ learningPathService });
+  const learningPathController = createLearningPathController({ learningPathService, explainEligibility });
   const learningPathRouter = createLearningPathRouter({
     learningPathController,
     authenticationMiddleware,
@@ -228,7 +251,7 @@ export function createApp({ prisma, learningNow, coverStorage, coverImageProcess
     authorizeGlobalReview,
     ...(learningNow ? { now: learningNow } : {}),
   });
-  const learningController = createLearningController({ learningService });
+  const learningController = createLearningController({ learningService, explainEligibility });
   const learningRouter = createLearningRouter({
     learningController,
     authenticationMiddleware,
@@ -267,7 +290,7 @@ export function createApp({ prisma, learningNow, coverStorage, coverImageProcess
     createStreakRepository,
     ...(learningNow ? { now: learningNow } : {}),
   });
-  const learningSessionController = createLearningSessionController({ learningSessionService, streakService });
+  const learningSessionController = createLearningSessionController({ learningSessionService, streakService, explainEligibility });
   const learningSessionRouter = createLearningSessionRouter({
     controller: learningSessionController,
     authenticationMiddleware,
@@ -281,6 +304,18 @@ export function createApp({ prisma, learningNow, coverStorage, coverImageProcess
   const app = express();
 
   app.use(createRequestDiagnosticsMiddleware());
+  app.use("/api/ai", cookieParser(), createAiRouter({
+    controller: createAiController(createAiService({
+      provider: aiProvider,
+      explanationProvider,
+      repository: aiRepository,
+      permitsSense: gemini?.approvedSenses.permits,
+      limiter: createAiRateLimiter(),
+      logger: aiLogger,
+    }), aiLogger),
+    authenticationMiddleware,
+    userAuthorizationMiddleware,
+  }));
   app.use(express.json({ strict: false }));
   app.use(cookieParser());
   app.use("/api/auth", authRouter);

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, ArrowUp, FolderHeart, LoaderCircle, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, FolderHeart, LoaderCircle, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { topicService } from "../services/topic-service.js";
@@ -6,23 +6,34 @@ import { notifications } from "../components/notification-service.js";
 import { VocabularySetApiError, vocabularySetService } from "../services/vocabulary-set-service.js";
 import { ActionMenu } from "../components/action-menu.jsx";
 import { NativeSelect } from "../components/native-select.jsx";
+import { AI_ENTRY_BUTTON_CLASSES, AI_ENTRY_SURFACE_CLASSES, MODAL_BUTTON_CLASSES, PRIMARY_BUTTON_CLASSES } from "../components/button-styles.js";
 import { VocabularySetCefrControl, VocabularySetMetadataControls } from "./vocabulary-set-metadata-controls.jsx";
 import { initialMetadataValue, validateMetadata } from "./vocabulary-set-metadata-state.js";
 import { DefaultSetCoverArtwork, SetCefrBadge, SetCover } from "./set-metadata-presentation.jsx";
+import { useAuthentication } from "../auth/use-authentication.js";
+import { AiSetGeneratorDialog } from "./ai-set-generator-dialog.jsx";
+import { AiSetDraftItems } from "./ai-set-draft-items.jsx";
 
 const EMPTY_SET = { name: "", description: "", items: [] };
-const PRIMARY_BUTTON_CLASSES = "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-[0.45rem] rounded-[0.8rem] border-0 bg-[var(--accent-primary)] px-4 py-[0.72rem] font-[inherit] font-semibold text-white shadow-[0_4px_12px_rgb(76_162_230/16%)] transition-[transform,box-shadow,background-color] duration-150 hover:-translate-y-px hover:bg-[var(--accent-primary-hover)] hover:shadow-[0_6px_16px_rgb(76_162_230/20%)] active:translate-y-0 active:bg-[var(--accent-primary-pressed)] focus-visible:outline-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-primary-focus)] disabled:cursor-not-allowed disabled:opacity-[0.58] motion-reduce:transform-none motion-reduce:transition-none max-[700px]:w-full";
-const MODAL_BUTTON_CLASSES = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-[0.9rem] py-[0.6rem] text-sm font-medium text-slate-700 transition-[border-color,background-color,color,box-shadow] duration-150 hover:not-disabled:border-[#b8d9f1] hover:not-disabled:bg-[var(--accent-primary-soft)] hover:not-disabled:text-[var(--accent-primary-pressed)] focus-visible:outline-0 focus-visible:ring-2 focus-visible:ring-[var(--accent-primary-focus)] disabled:cursor-not-allowed disabled:opacity-[0.58] motion-reduce:transition-none";
 const MODAL_FIELD_CLASSES = "w-full min-w-0 rounded-xl border border-[#d7dce6] bg-white px-[0.8rem] py-[0.72rem] leading-[1.45] text-slate-900 outline-0 transition-[border-color,box-shadow] duration-150 hover:not-disabled:border-[#aeb8c9] focus:border-[var(--accent-primary)] focus:shadow-[0_0_0_3px_var(--accent-primary-focus)] aria-invalid:border-[#dc6b6b] aria-invalid:shadow-[0_0_0_1px_rgb(220_107_107/22%)] disabled:cursor-not-allowed motion-reduce:transition-none";
 const MODAL_ERROR_CLASSES = "mt-[0.15rem] mb-0 rounded-[0.7rem] bg-red-50 px-3 py-[0.65rem] text-sm text-red-700";
 
 export function MyVocabularySetsPage() {
+  const { user } = useAuthentication();
+  return <MyVocabularySetsContent key={user?.id} aiEnabled={user?.capabilities?.ai_set_generator === true} />;
+}
+
+function MyVocabularySetsContent({ aiEnabled }) {
   const navigate = useNavigate();
   const [sets, setSets] = useState([]);
   const [listState, setListState] = useState("loading");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("server");
   const [editor, setEditor] = useState(null);
+  const [aiOpen, setAiOpen] = useState(false);
+  const aiTrigger = useRef(null);
+  const aiSaveLock = useRef(false);
+  const mounted = useRef(false);
   const [editorError, setEditorError] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [pending, setPending] = useState(null);
@@ -34,6 +45,11 @@ export function MyVocabularySetsPage() {
   const listRetryButtonRef = useRef(null);
   const listRetryRequestedRef = useRef(false);
   const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -74,12 +90,29 @@ export function MyVocabularySetsPage() {
     setEditor({ mode: "create", aggregate: EMPTY_SET });
   }
 
+  function openAiDraft(result) {
+    setAiOpen(false);
+    setEditorError(null);
+    setFeedback(null);
+    setEditor({ mode: "create", aggregate: result.draft, ai: true,
+      notice: result.status === "partial" ? `Tìm được ${result.returned_count}/${result.requested_count} từ phù hợp.` : null });
+  }
+
+  function closeAi() {
+    setAiOpen(false);
+    requestAnimationFrame(() => aiTrigger.current?.focus());
+  }
+
   async function saveSet({ input, metadata }) {
     const editing = editor?.mode === "edit";
+    const ai = editor?.ai;
+    if (ai && aiSaveLock.current) return false;
+    if (ai) aiSaveLock.current = true;
     setPending("save");
     setEditorError(null);
     try {
       let saved = editing ? await vocabularySetService.updateMySet(editor.aggregate.id, input) : await vocabularySetService.createMySet(input);
+      if (ai && !mounted.current) return false;
       try {
         if (metadata.coverFile) saved = await vocabularySetService.uploadMySetCover(saved.id, metadata.coverFile);
         else if (metadata.removeCover && editing) saved = await vocabularySetService.removeMySetCover(saved.id);
@@ -105,9 +138,11 @@ export function MyVocabularySetsPage() {
       else requestAnimationFrame(() => managementTriggerRef.current?.focus?.());
       return true;
     } catch (error) {
-      setEditorError(errorMessage(error, "Không thể lưu bộ từ. Vui lòng thử lại."));
+      if (ai && !mounted.current) return false;
+      const uncertain = ai && (!(error instanceof VocabularySetApiError) || !error.status || error.status >= 500);
+      setEditorError(uncertain ? "Chưa xác định bộ từ đã được lưu hay chưa. Kiểm tra trong Bộ từ của tôi trước khi thử lưu lại." : errorMessage(error, "Không thể lưu bộ từ. Vui lòng thử lại."));
       return false;
-    } finally { setPending(null); }
+    } finally { if (ai) aiSaveLock.current = false; if (mounted.current) setPending(null); }
   }
 
   async function retryCoverCleanup() {
@@ -137,7 +172,7 @@ export function MyVocabularySetsPage() {
     else { setDeleteError(null); setDeleteTarget(set); }
   }
 
-  function closeEditor() { setEditor(null); setEditorError(null); requestAnimationFrame(() => managementTriggerRef.current?.focus?.()); }
+  function closeEditor() { setEditor(null); setEditorError(null); requestAnimationFrame(() => (editor?.ai ? aiTrigger.current : managementTriggerRef.current)?.focus?.()); }
   function closeDelete() { if (pending === "delete") return; setDeleteTarget(null); setDeleteError(null); requestAnimationFrame(() => managementTriggerRef.current?.focus?.()); }
   async function confirmDelete() {
     setPending("delete"); setDeleteError(null);
@@ -150,11 +185,15 @@ export function MyVocabularySetsPage() {
     <section className="my-vocabulary-sets-page mx-auto w-full max-w-[76rem] p-[clamp(1.25rem,3vw,2.5rem)] text-[var(--text-primary)] max-[700px]:p-4" aria-labelledby="my-vocabulary-sets-title">
       <header className="my-vocabulary-sets-header mb-7 flex items-start justify-between gap-4 max-[700px]:mb-[1.45rem] max-[700px]:flex-col max-[700px]:items-stretch max-[700px]:gap-[0.7rem]">
         <div><h1 className="m-0 text-[clamp(1.75rem,2.8vw,2.05rem)] font-semibold tracking-[-0.035em]" id="my-vocabulary-sets-title">Bộ từ của tôi</h1><p className="mb-0 mt-[0.45rem] text-sm font-normal text-slate-500">Quản lý và tiếp tục học các bộ từ bạn đã tạo.</p></div>
-        <button className={`my-vocabulary-sets-primary ${PRIMARY_BUTTON_CLASSES}`} type="button" onClick={openCreate} disabled={pending !== null}><Plus className="size-5" aria-hidden="true" />Tạo bộ từ</button>
+        <div className={aiEnabled ? "flex flex-wrap gap-2 [&>button]:w-auto" : "contents"}>
+          <button className={`my-vocabulary-sets-primary ${PRIMARY_BUTTON_CLASSES}`} type="button" onClick={openCreate} disabled={pending !== null}><Plus className="size-5" aria-hidden="true" />Tạo bộ từ</button>
+          {aiEnabled ? <button ref={aiTrigger} className={`${AI_ENTRY_BUTTON_CLASSES} ${AI_ENTRY_SURFACE_CLASSES} inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 border-0 px-[0.9rem] py-[0.6rem] text-sm font-semibold hover:not-disabled:brightness-102`} type="button" onClick={() => setAiOpen(true)} disabled={pending !== null}><Sparkles className="size-4" aria-hidden="true" />Tạo bằng AI</button> : null}
+        </div>
       </header>
 
       {feedback ? <div className={`my-vocabulary-sets-feedback mb-4 mt-0 flex items-center justify-between gap-3 rounded-xl px-4 py-3 ${feedback.type === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`} role={feedback.type === "error" ? "alert" : "status"} aria-live="polite"><span>{feedback.message}</span>{feedback.cleanupSetId ? <button className={MODAL_BUTTON_CLASSES} type="button" disabled={pending !== null} onClick={() => void retryCoverCleanup()}>Thử dọn ảnh lại</button> : null}</div> : null}
-      {editor ? <PersonalVocabularySetModal aggregate={editor.aggregate} error={editorError} mode={editor.mode} pending={pending === "save"} retryUpload={editor.uploadRetry ? retryCoverUpload : null} onCancel={closeEditor} onSave={saveSet} /> : null}
+      {aiEnabled && aiOpen ? <AiSetGeneratorDialog onClose={closeAi} onDraft={openAiDraft} /> : null}
+      {editor ? <PersonalVocabularySetModal aggregate={editor.aggregate} aiDraft={Boolean(editor.ai)} notice={editor.notice} error={editorError} mode={editor.mode} pending={pending === "save"} retryUpload={editor.uploadRetry ? retryCoverUpload : null} onCancel={closeEditor} onSave={saveSet} /> : null}
 
       <section className="my-vocabulary-sets-list mt-0" aria-labelledby="my-vocabulary-sets-list-title">
         <div className="my-vocabulary-sets-toolbar flex items-end justify-between gap-6 border-b border-[#e8edf5] pb-4 max-[700px]:flex-col max-[700px]:items-stretch">
@@ -177,11 +216,12 @@ export function MyVocabularySetsPage() {
   );
 }
 
-export function PersonalVocabularySetModal({ aggregate, error, mode, onCancel, onSave, pending, retryUpload }) {
+export function PersonalVocabularySetModal({ aggregate, error, mode, onCancel, onSave, pending, retryUpload, aiDraft = false, notice }) {
   const dialogRef = useRef(null);
   const nameRef = useRef(null);
   const returnFocusRef = useRef(null);
   const [values, setValues] = useState(() => personalSetFormValues(aggregate));
+  const [draftItems, setDraftItems] = useState(() => aiDraft ? aggregate.items : []);
   const [errors, setErrors] = useState({});
   const titleId = `personal-set-modal-title-${mode}`;
 
@@ -219,9 +259,15 @@ export function PersonalVocabularySetModal({ aggregate, error, mode, onCancel, o
     const nextErrors = validatePersonalSet(values);
     const metadataError = validateMetadata(values.metadata, { requiredCefr: false });
     if (metadataError) nextErrors.metadata = metadataError;
+    if (aiDraft && !draftItems.length) nextErrors.items = "Thêm ít nhất một từ vựng trước khi lưu.";
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
-    await onSave({ input: serializePersonalSet(values), metadata: values.metadata });
+    const input = serializePersonalSet(values);
+    if (aiDraft) {
+      delete input.cover_image_url;
+      input.items = draftItems.map(({ vocabulary_id }) => ({ vocabulary_id }));
+    }
+    await onSave({ input, metadata: values.metadata });
   }
 
   return (
@@ -229,7 +275,7 @@ export function PersonalVocabularySetModal({ aggregate, error, mode, onCancel, o
       <div className="rounded-[inherit] border border-slate-200 bg-white p-5 max-[700px]:p-4">
         <header className="flex items-start justify-between gap-4 border-b border-[#e8edf5] pb-4">
           <div><h2 className="m-0 text-[1.35rem] font-semibold tracking-[-0.02em] text-slate-800" id={titleId}>{mode === "create" ? "Tạo bộ từ" : "Chỉnh sửa bộ từ"}</h2><p className="mt-[0.35rem] mb-0 text-sm leading-normal text-slate-500">{mode === "create" ? "Đặt tên cho bộ từ mới của bạn." : "Cập nhật tên và mô tả của bộ từ."}</p></div>
-          <button className={`${MODAL_BUTTON_CLASSES} size-11 shrink-0 p-0 [&_svg]:size-[1.1rem]`} type="button" aria-label="Đóng" onClick={closeWhenSafe} disabled={pending}><X aria-hidden="true" /></button>
+          <button className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl border-0 bg-transparent p-0 text-slate-700 hover:not-disabled:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:opacity-60" type="button" aria-label="Đóng" onClick={closeWhenSafe} disabled={pending}><X className="size-[1.1rem]" aria-hidden="true" /></button>
         </header>
         <form className="grid grid-cols-2 gap-x-6 gap-y-3 pt-4 max-[800px]:grid-cols-1" noValidate onSubmit={submit}>
           {error ? <p className={`${MODAL_ERROR_CLASSES} col-span-full`} role="alert">{error}</p> : null}
@@ -241,11 +287,14 @@ export function PersonalVocabularySetModal({ aggregate, error, mode, onCancel, o
             <label className="grid gap-1.5 font-semibold text-slate-700 [&_span]:font-normal [&_span]:text-slate-500" htmlFor="personal-set-description">Mô tả <span>(không bắt buộc)</span><textarea className={`${MODAL_FIELD_CLASSES} min-h-24 resize-y`} id="personal-set-description" value={values.description} onChange={(event) => setValues((current) => ({ ...current, description: event.target.value }))} maxLength={501} rows={3} disabled={pending} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "personal-set-description-error" : undefined} /></label>
             {errors.description ? <p id="personal-set-description-error" className={MODAL_ERROR_CLASSES} role="alert">{errors.description}</p> : null}
           </div>
-          <div className="grid content-start gap-2">
+          {aiDraft ? <div className="grid min-w-0 content-start gap-2">
+            <AiSetDraftItems items={draftItems} onChange={setDraftItems} pending={pending} notice={notice} />
+            {errors.items && !draftItems.length ? <p className={MODAL_ERROR_CLASSES} role="alert">{errors.items}</p> : null}
+          </div> : <div className="grid content-start gap-2">
             <VocabularySetMetadataControls compact idPrefix="personal-set-cover" legend="Ảnh bìa" requiredCefr={false} showCefr={false} value={values.metadata} onChange={(metadata) => setValues((current) => ({ ...current, metadata }))} pending={pending} />
             {errors.metadata ? <p className={MODAL_ERROR_CLASSES} role="alert">{errors.metadata}</p> : null}
             <p className="m-0 text-xs leading-relaxed text-amber-800">Không tải ảnh riêng tư hoặc nhạy cảm.</p>
-          </div>
+          </div>}
           <footer className="col-span-full flex justify-end gap-[0.65rem] border-t border-[#e8edf5] pt-3 max-[700px]:flex-col-reverse max-[700px]:[&_button]:w-full"><button className={MODAL_BUTTON_CLASSES} type="button" onClick={closeWhenSafe} disabled={pending}>Hủy</button><button className={PRIMARY_BUTTON_CLASSES} type="submit" disabled={pending} aria-busy={pending}>{pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}{pending ? "Đang lưu…" : mode === "create" ? "Tạo bộ từ" : "Lưu thay đổi"}</button></footer>
         </form>
       </div>

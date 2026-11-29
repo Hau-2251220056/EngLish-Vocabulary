@@ -1,5 +1,5 @@
 // @ts-nocheck
-export function createLearningController({ learningService }) {
+export function createLearningController({ learningService, explainEligibility = (value) => value }) {
   return {
     async getProgress(req, res, next) {
       try {
@@ -20,7 +20,7 @@ export function createLearningController({ learningService }) {
           req.params.setId,
           req.query,
         );
-        res.status(200).json({ success: true, data: learningSet });
+        res.status(200).json({ success: true, data: await explainEligibility(learningSet) });
       } catch (error) {
         handleKnownLearningError(error, res, next);
       }
@@ -60,7 +60,7 @@ export function createLearningController({ learningService }) {
       try {
         const result = await learningService.createGlobalReviewSession(req.user.id, req.body);
         res.status(result.replayed ? 200 : result.session ? 201 : 200)
-          .json({ success: true, data: result });
+          .json({ success: true, data: await explainEligibility(result) });
       } catch (error) {
         handleKnownLearningError(error, res, next);
       }
