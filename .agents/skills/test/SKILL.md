@@ -1,3 +1,8 @@
+---
+name: test
+description: Verify implemented changes against approved requirements and acceptance criteria without silently fixing or redesigning features.
+---
+
 # TEST Skill
 
 ## Purpose

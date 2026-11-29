@@ -1,3 +1,8 @@
+---
+name: plan
+description: Transform an approved SPEC into a technical implementation plan without modifying source code or expanding scope.
+---
+
 # PLAN Skill
 
 ## Purpose
