@@ -1,3 +1,8 @@
+---
+name: implement
+description: Execute approved implementation tasks within authorized scope while preserving existing code and project architecture.
+---
+
 # IMPLEMENT Skill
 
 ## Purpose

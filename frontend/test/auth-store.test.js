@@ -94,6 +94,7 @@ test("registration does not authenticate the shared state", async () => {
     authError: null,
     sessionExpired: false,
     authenticationRecoveryRequired: false,
+    authenticationSession: null,
   });
 });
 
@@ -228,6 +229,36 @@ test("logout failure preserves authenticated identity with a sanitized error", a
   });
 });
 
+test("authentication-session identity survives revalidation and resets for the same account", async () => {
+  let readError;
+  const store = createAuthenticationStore(createService({
+    getCurrentUser: async () => {
+      if (readError) throw readError;
+      return publicUser;
+    },
+  }));
+  await store.initialize();
+  const first = store.getSnapshot().authenticationSession;
+  assert.ok(first);
+  await store.refreshCurrentUser();
+  assert.equal(store.getSnapshot().authenticationSession, first);
+
+  readError = operationalFailure();
+  const remoteChange = store.refreshCurrentUser({ resetLeaderboard: true });
+  assert.notEqual(store.getSnapshot().authenticationSession, first);
+  await remoteChange;
+  assert.notEqual(store.getSnapshot().authenticationSession, first);
+  const second = store.getSnapshot().authenticationSession;
+
+  await store.logout();
+  assert.equal(store.getSnapshot().authenticationSession, null);
+  await store.login({});
+  assert.notEqual(store.getSnapshot().authenticationSession, second);
+  readError = authenticationFailure();
+  await store.refreshCurrentUser();
+  assert.equal(store.getSnapshot().authenticationSession, null);
+});
+
 test("initialization is idempotent for React StrictMode", async () => {
   let calls = 0;
   const store = createAuthenticationStore(
@@ -297,6 +328,7 @@ const authenticatedState = Object.freeze({
   authError: null,
   sessionExpired: false,
   authenticationRecoveryRequired: false,
+  authenticationSession: {},
 });
 
 const guestState = Object.freeze({
@@ -306,6 +338,7 @@ const guestState = Object.freeze({
   authError: null,
   sessionExpired: false,
   authenticationRecoveryRequired: false,
+  authenticationSession: null,
 });
 
 const operationalStateError = Object.freeze({

@@ -1,3 +1,8 @@
+---
+name: spec
+description: Analyze and define feature requirements and acceptance criteria before planning or implementation.
+---
+
 # SPEC Skill
 
 ## Purpose

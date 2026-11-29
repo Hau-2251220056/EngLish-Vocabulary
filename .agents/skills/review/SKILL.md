@@ -1,3 +1,8 @@
+---
+name: review
+description: Review implemented and tested changes against approved requirements, architecture, security, and acceptance criteria.
+---
+
 # REVIEW Skill
 
 ## 1. Purpose

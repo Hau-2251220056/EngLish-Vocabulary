@@ -2711,3 +2711,463 @@ aliases resolved to the corresponding deployments.
 - The exact historical trigger of the stale snapshot is **INCONCLUSIVE**.
 - Existing unrelated deferred items remain in force. AI Integration V1
   remains **PAUSED** pending safe synchronization of the updated dev baseline.
+
+## Prompt 339 — AI Integration V1 technical design (2026-11-27)
+
+**DESIGNED / PLANNED.** Implementation awaits separate HUMAN approval. The
+local `feature/ai-integration-v1` branch starts at stable dev
+`c38111daee784ed9b47a67b980908db5b526c6cc`. Prompt 338 verified CI #111 and
+Guarded TEST #157 on that commit. The Graduation Release and global Feature
+Freeze remain in effect.
+
+- **HD-74.** Limit V1 to AI Set Generator and AI Vocabulary Assistant. Deliver
+  the generator first and keep independent flags. Preserve the schema,
+  migrations, Storage and learning rules. No AI covers, history or usage table.
+- **HD-75.** Use Gemini API Free Tier with configurable backend model and zero
+  cost target. HUMAN reports Gemini 3.5 Flash Lite (preferred) and Gemini 3.1
+  Flash Lite (alternative) each show 15 RPM, 250K TPM and 500 RPD. Actual model
+  IDs, availability, effective quota and quality are **NOT TESTED**. No automatic
+  fallback or billing activation is authorized.
+- **HD-76.** Keep scope on the AI feature branch with mock-first development
+  and local/TEST first. Real Gemini tests and public Production activation each
+  require separate approval. Production flags remain off by design pending
+  provider terms, privacy, licensing and runtime verification.
+
+The design specifies the two API contracts, ordered set draft handoff, shared
+Flashcard integration, scoped best-effort quota, privacy rules and verification
+checkpoints for Prompts 340–342. Provider calls, responsive behavior and runtime
+limits are **NOT TESTED**. Public Free Tier activation is **BLOCKED** on the
+activation prerequisites. Existing CEFR-J licensing limitations and all
+graduation acceptance records and deferred items remain in effect.
+[Implementation plan](plans/AI_INTEGRATION_V1_PLAN.md)
+
+## Prompt 340 — Shared AI Service and Set Generator (2026-11-27)
+
+**IN_PROGRESS.** Shared AI Service and AI Set Generator are implemented on
+`feature/ai-integration-v1` for mock verification. The generator preserves
+the 60-candidate ceiling and uses the existing private-set save API. No
+schema, Prisma, migration, Storage or learning-rule changes were made.
+Vocabulary Assistant is **PENDING**.
+
+Both feature flags default off. The app accepts mock injection through
+explicit server-side non-Production composition only. Real Gemini, actual
+model ID/availability, hosted behavior, SQL performance and effective quota
+are **NOT TESTED**. Real local/TEST and Production activation are **BLOCKED**
+on their separate provider, privacy, data-eligibility/licensing and acceptance
+gates. HD-74 through HD-76 and the Graduation Release freeze still apply.
+
+Targeted verification passed: 21/21 mocked backend, 24/24 frontend unit
+regressions and 8/8 mocked Chromium scenarios at 320/390/768/1440px. Scoped
+ESLint and local frontend production build passed. HUMAN visual acceptance
+and full CI remain pending.
+[Implementation plan](plans/AI_INTEGRATION_V1_PLAN.md#prompt-340-implementation-checkpoint)
+
+## Prompt 341 — AI Vocabulary Assistant (2026-11-27)
+
+**IN_PROGRESS.** Vocabulary Assistant is implemented for mock verification on
+NORMAL, SRS and Global Review. It shares the existing AI service and limits,
+and uses a separately gated, read-only context and meaning check. Each result
+is held in session RAM for up to five minutes, with a 32-entry cap. No AI
+history, learning writes or changes to learning rules were added.
+
+Real Gemini, PostgreSQL behavior and Vercel runtime remain **NOT TESTED**.
+Real local/TEST and Production activation remain **BLOCKED** pending separate
+authorization and provider, privacy, licensing and runtime prerequisites.
+HUMAN visual acceptance and Prompt 342 integration review are **PENDING**.
+HD-74 through HD-76 and the Graduation Release freeze remain in force.
+
+Targeted verification passed: 31/31 mocked backend tests, 33/33 frontend
+unit/static regressions and 10/10 mocked Chromium scenarios. Scoped ESLint
+and the local frontend production build passed.
+[Implementation plan](plans/AI_INTEGRATION_V1_PLAN.md#prompt-341-implementation-checkpoint)
+
+## Prompt 342-HF-G — AI synchronization with the SRS hotfix (2026-11-28)
+
+**Synchronization rehearsal verified. AI Integration V1 remains PAUSED
+pending HUMAN acceptance of synchronization and a separate Prompt 342
+final integration review.** Approved dev is
+`784f5850c3ae5f3021a8da6092d12ceb599b1024` (tree
+`668dbd0effe704c4c58383144f83c3329ea375e8`). CI and Guarded Integration
+completed successfully on that exact commit.
+
+The reconciliation retains the Production SRS closure and both AI work
+streams. Standard SRS keeps explicit Option A recovery, stable operation
+identity and original-session pending-rating isolation. Assistant access
+retains its existing active-session and modal keyboard guards. The cache
+remains 32 entries with a five-minute TTL. Both capabilities remain
+default-off and mock-only.
+
+The rehearsed diff passed 31 backend mock tests, 86 frontend Node tests,
+and 40 distinct Chromium scenarios with 58 executions. The 18 SRS hotfix
+scenarios ran in both UTC and Asia/Ho_Chi_Minh. One additional interaction
+regression verifies the AI modal and SRS recovery/pending-rating isolation.
+Scoped lint and local frontend production build passed. Real Gemini,
+database, hosted Preview and AI final acceptance remain outside this
+checkpoint. Existing licensing, privacy and release conditions still apply.
+
+## Prompt 342 — AI V1 final mock integration (2026-11-28)
+
+HUMAN accepted HF-G synchronization. HD-77 removes the five-minute Assistant
+TTL. Successful results stay in RAM for the active account and learning session,
+up to 32 entries, with vocabulary and meaning isolation. Session end, account
+switch and logout clear the cache. The Generation and Assistant flags remain
+independent and default-off. Both use the existing shared rate and concurrency
+limits. Generated sets remain drafts until the learner explicitly saves them.
+
+Final automated mock verification passed: 3/3 focused Node tests and 6/6
+Chromium scenarios, including time-controlled reuse, session completion,
+account switch, cross-tab logout, failed requests and SRS recovery. Scoped
+ESLint and the frontend production build passed. HF-G retained evidence
+includes 31 backend tests, 86 frontend Node tests and 58 Chromium executions
+across 40 distinct scenarios. Learning and SRS implementation was preserved.
+
+Local acceptance was prepared with an injected mock and both flags enabled
+only in the backend process. TEST target identity and read-only transaction
+enforcement were verified, along with frontend and unauthenticated API proxy
+startup. HUMAN acceptance is **PENDING**. Authenticated TEST interaction,
+real Gemini and hosted Preview acceptance are outside the completed verification.
+Existing privacy, licensing and release conditions still apply.
+
+## Prompt 342-R — AI UI/UX refinements (2026-11-28)
+
+HUMAN approved the shared gradient for **Tạo bằng AI** and **Giải thích AI**.
+The purple accent is limited to those two entry buttons. The Assistant
+results dialog holds its size across the three tabs and scrolls only the
+active panel. Generator options are compact radio chips and the standard
+primary button shows progress in place. The draft editor uses accessible
+icon actions for search, clear, add, remove and close. Manual set creation
+retains the existing submission flow.
+
+Targeted Chromium mock verification passed across 21 distinct scenarios.
+The Generator, Assistant and draft editor were checked at 320, 390, 768 and
+1440px. Coverage included modal stability, internal scrolling, keyboard
+focus, cancellation, duplicate submissions, draft editing, explicit save,
+manual creation and Flashcard interaction. After correcting a test race
+that could send Space before the NORMAL session was ready, that scenario
+passed three consecutive runs. Scoped ESLint and the frontend production
+build passed. Existing HF-G and Prompt 342 evidence still covers HD-77 and
+unchanged backend and SRS behavior.
+
+The existing guarded TEST mock processes were reused. HUMAN re-acceptance
+is **PENDING**. Real AI content quality is **NOT TESTED**.
+
+## Prompt 342-R2 — Ocean AI and Assistant disclosure (2026-11-28)
+
+HUMAN approved the purple `#A855F7`, indigo `#6366F1` and sky-blue
+`#0EA5E9` palette for the two AI entry buttons. The implemented stops
+`#9C43EC`, `#5E61ED` and `#077BAD` preserve white-label contrast, with a
+sampled minimum of 4.71:1 at rest and 4.57:1 on hover. The Generator
+disclosure and default feature flags remain in effect.
+
+The Assistant requires explicit acknowledgement before the first uncached
+request. Acknowledgement applies to the current frontend login session and
+the disclosed data scope. It is cleared by account or auth-session change,
+logout or expiry. A full reload or new tab asks again. Word and learning
+session changes do not require another acknowledgement. The HD-77 result
+cache retains its own learning-session scope, 32-entry bound and no TTL.
+
+Targeted verification passed 31 Node tests and 19 Chromium mock scenarios.
+Both AI entries were checked at 320, 390, 768 and 1440px, including
+focus, confirmation, dismissal, direct requests, cache and session
+isolation, and learning-state preservation. Scoped ESLint, frontend build,
+strict UTF-8 and diff hygiene passed. The existing guarded TEST mock stack
+remains available for HUMAN acceptance. Real AI content quality is
+**NOT TESTED**.
+
+## Prompt 343 — Gemini adapter and local activation gates (2026-11-28)
+
+**HUMAN mock acceptance PASS.** The HUMAN footer disclaimer width and
+draft search placeholder were preserved and verified in four Chromium
+mock scenarios at 320 and 1440px.
+
+The existing native-fetch Gemini adapter now has an explicit local TEST
+configuration path. The two independent flags default off. Generator
+and Assistant enforce a reviewed, fingerprinted lexical allowlist before
+dispatch. Mock backend verification passed 34/34 cases covering config,
+structured JSON, malformed responses, timeout, cancellation, 429,
+secret-safe errors, eligibility and isolated feature flags. Scoped
+ESLint and the frontend build passed. Previous SRS and HD-77 evidence
+was reused.
+
+**Model metadata PASS.** Authenticated `models.get` returned HTTP 200 for
+`gemini-3.5-flash-lite` and listed `generateContent`. Google documents
+structured output and standard Free Tier pricing for the model.
+[Gemini model documentation](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
+
+**Real generation BLOCKED.** The key's project Free Tier status and
+local audience eligibility remain unverified, and a reviewed
+data-sharing manifest was unavailable. Google may use unpaid input and
+output to improve services and may have human reviewers process them.
+Unpaid requests must exclude personal, confidential and sensitive data.
+The preflight made one metadata GET and zero generation requests. Real
+generation latency, content quality, real TEST readiness and HUMAN
+real-content acceptance are NOT TESTED. The existing local mock
+processes remain in use. Production activation remains pending.
+[Gemini API terms](https://aistudio.google.com/docs/terms)
+[Billing verification](https://aistudio.google.com/docs/billing#verify-billing)
+
+## Prompt 343-R — Gemini Free Tier verification and TEST eligibility (2026-11-28)
+
+HUMAN confirmed age 22, Vietnam, acceptance of Free Tier processing for
+controlled adult-only local testing, and that the key in the ignored TEST
+environment file was matched to the `elvocab-auth` Free Tier project in AI
+Studio. Vietnam is listed as an available region. Project tier and key
+association are HUMAN-reported. The model remains `gemini-3.5-flash-lite`.
+[Available regions](https://aistudio.google.com/docs/available-regions)
+[Gemini API terms](https://aistudio.google.com/docs/terms)
+
+Real Gemini received three synthetic generation requests. Generator returned
+HTTP 200 in 1,636 ms and selected all 10 relevant mock IDs without including the
+two distractors. Assistant returned HTTP 200 in 2,346 ms with all three
+sections, but the first automated Vietnamese and sense-alignment checks did
+not pass. The one diagnostic returned HTTP 200 in 2,476 ms, with Vietnamese
+explanation and three English–Vietnamese example pairs matching the synthetic
+sense. These results verify connectivity and structure. Assistant content
+consistency remains inconclusive. Service diagnostics contained metadata only.
+
+The reviewed seed snapshot contains 1,018 CEFR-J and 145 Octanove-derived
+senses. All 145 Octanove rows match the public attribution artifact on the
+four provider fields. CEFR-J processing rights remain unresolved. The
+Octanove CC BY-SA grant is non-sublicensable and includes attribution and
+ShareAlike conditions. Public CSV distribution does not establish authority
+to grant Google's submission license for the exact payload. No reviewed
+sense met the rights gate. Approved-senses coverage is **0** and no manifest
+was issued. Real Generator and Assistant activation in local TEST remains
+**BLOCKED**. The existing TEST mock processes remained available. No database
+access was needed for this checkpoint. HUMAN real application acceptance and
+Production activation remain pending.
+[Public attribution](../frontend/public/data-sources/ATTRIBUTION.md)
+[CC BY-SA legal code](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en)
+[Google API submission terms](https://developers.google.com/terms#b_submission_of_content)
+
+## Prompt 344 — HD-78 independent AI TEST dataset (2026-11-28)
+
+HUMAN approved preparation and read-only TEST verification of a separate
+dataset. The draft contains 60 independently selected and AI-authored
+entries, with 20 each for A2 travel and transportation, B1 work and office,
+and B2 technology and digital life. Existing dataset records were not used
+as authoring references. Levels are estimates, IPA is draft General American
+transcription, and independent linguistic verification and HUMAN review
+remain pending.
+
+The guarded session-pooler connection identified TEST `afyqslnhjiykkjogaqpy`
+and enforced a bounded READ ONLY transaction. All 78 authored pool headwords,
+including the selected 60, had zero conflicts against 1,163 canonical
+headwords under the actual partial unique index and under an additional
+NFC/whitespace-normalized check. Live column lengths and foreign keys,
+distinct draft IDs and headwords, 20-per-theme counts, one meaning and one
+bilingual example per word, strict UTF-8 and required fields passed.
+
+The dataset and separate import/acceptance plan are in
+`F:/ELVocab/Datasets/Processed/ELVocab_AI_TEST_HD78_DRAFT/`. The dataset
+SHA-256 is `5DB7333456BE946BA0A8EDA69BF54EC7B3C3162FC76AFCA341A5666C042C6CE5`.
+Offline Generator verification with the existing service and fake provider
+passed nine complete scenarios and one six-result partial scenario. SQL
+retrieval against the imported subset, live Gemini with this dataset, and
+real HUMAN acceptance are untested. No writes or Gemini requests were made.
+
+HUMAN approval of the exact draft and separate TEST import authorization
+remain pending. The proposed import has 60 vocabulary, 60 meaning and 60
+example inserts, plus 3 private acceptance sets and 60 memberships.
+Generate a reviewed approved-senses manifest only from the exact committed
+TEST IDs after verification. Production dataset licensing remains blocked.
+
+## Prompt 345 — HD-78 TEST dataset import and provider acceptance (2026-11-28)
+
+HUMAN approved the independently authored TEST-only vocabulary and exact
+private-set owner. The approved artifact applies eight text corrections to
+`bus route`, `boarding pass`, `flight delay` (gloss and translation),
+`office supplies`, `recovery code`, `session timeout` and `trusted device`.
+Its SHA-256 is
+`CFEAD502E7829D385F917403AE57DAFED0DA9394B902D3EF41EB09F58CB4B8E8`.
+The draft was preserved. CEFR remains estimated, IPA has no independent
+verification, all entries are nouns or noun phrases, and contexts are
+shared within each theme.
+
+Guarded TEST `afyqslnhjiykkjogaqpy` accepted one atomic import. Independent
+READ ONLY verification confirmed 243 inserts, exact values and positions,
+and preservation of preexisting records across 23 tables.
+
+| Table | Before | After |
+| --- | ---: | ---: |
+| Vocabulary | 1,165 | 1,225 |
+| Meaning | 1,165 | 1,225 |
+| Example | 1,163 | 1,223 |
+| Vocabulary set | 17 | 20 |
+| Set membership | 479 | 539 |
+
+The recovery ledger, verification record, cleanup plan and TEST-only
+manifest are retained outside Git in
+`F:/ELVocab/Datasets/Processed/ELVocab_AI_TEST_HD78_APPROVED/`.
+All 60 manifest entries matched committed TEST IDs and current fingerprints.
+The imported sets are private, with one set and 20 ordered items per
+theme. Provider-mocked checks through the actual TEST repositories passed
+the approved-only payload, foreign owner, unapproved meaning and empty
+result gates. The three broad prompts reached 20/20 candidates each.
+The narrower B2 “Tài khoản” prompt produced a five-item partial draft
+under the fake provider. No cleanup was performed.
+
+## Prompt 345-D — Scope revision (HD-79) and data strategy (2026-11-29)
+
+**Checkpoints recorded:**
+- **345-R:** Runtime investigation completed; **AI-01** root cause remains **INCONCLUSIVE**.
+- **345-S:** Added YAML frontmatter to the six existing `.agents/skills/*/SKILL.md` files; original content preserved byte-for-byte; Antigravity parser warnings resolved.
+- **345-B:** HUMAN completed working-tree backup at `F:/ELVocab/Backups/AI-345-B-20261129-093211-708` with SHA-256 verification **45/45**.
+
+**HD-79 scope revision (APPROVED by HUMAN):**
+- **AI Vocabulary Assistant** is the only AI feature targeted for V1 release, integrated into Flashcard across NORMAL learning, SRS learning, and Global Review with the existing three tabs (`Cách dùng`, `Mở rộng`, `Ghi nhớ`), auth/rate-limiting, session-scoped cache, cancellation, stale-response protection, structured output, and explicit user-triggered generation preserved.
+- **AI Set Generator** is **DEFERRED — Future Work**. All existing implementation and tests are preserved without deletion, rollback, or refactoring; `AI_SET_GENERATOR_ENABLED` remains `false` for V1, manual vocabulary-set creation remains unaffected, and disabled behavior will be verified in a later authorized test gate.
+- **Database and activation:** All existing Production vocabulary and the 60 imported TEST entries (243 records) are preserved with no schema or Prisma changes. The approved-senses manifest and SHA-256 fingerprint enforcement remain in force until a safe replacement is explicitly approved. Both Production AI feature flags remain OFF.
+
+**Current status and blockers:**
+- **Assistant status:** **IN_PROGRESS** (not DONE, not Production-ready).
+- **AI-01 (First-request HTTP 503; retry succeeds):** **INCONCLUSIVE** — `ai-controller.js` catch-all masks repository, provider HTTP, provider transport, and internal exceptions under `AI_PROVIDER_UNAVAILABLE`. Sanitized metadata-only diagnostics planned; no timeout increase or automatic retry.
+- **AI-02 (Missing Vietnamese diacritics):** **OPEN** — `EXPLANATION_INSTRUCTION` does not explicitly require full Vietnamese diacritics (`dấu tiếng Việt`). Prompt instruction improvement planned; no blanket accent-rejection or auto-regeneration.
+- **AI-03 (Assistant presentation):** **DESIGN PENDING** — HUMAN approved moving from an obstructive modal to a panel beside the Flashcard (responsive desktop/tablet/mobile behavior proposed for separate UI approval).
+- **AI-04 (Explanation quality):** **OPEN** — Retain semantic accuracy, correct sense, natural Vietnamese, useful examples, and accurate mnemonic guidance as acceptance criteria.
+- **Data minimization & rights:** Outbound Assistant payload currently sends `{ word, part_of_speech, meaning_vi, cefr_level }` (`cefr_level` can be removed per HD-79, while `word`, `part_of_speech`, and a minimal disambiguating meaning cue remain necessary for polysemous words like `bank`, `light`, `run`). Data minimization does **not** establish legal clearance for existing canonical vocabulary; Production activation remains **BLOCKED** pending data-submission rights, Gemini API Free Tier/terms/audience clearance, Production user disclosure, AI-01/AI-02/AI-04 resolution, and independent feature-flag verification.
+
+**Documentation reconciliation note (for future DOC gate):** `docs/API_SPEC.md`, `docs/ARCHITECTURE.md`, and `docs/UI_UX_SPEC.md` still reflect the dual-feature V1 scope (Set Generator active in V1) and the modal-based Assistant presentation, and were not modified in Prompt 345-D per the strict two-file DOC allowlist.
+
+## Prompt 345-R2 — Diagnostic & instruction remediation (2026-11-29)
+
+**Implementation & targeted mock verification (PASS 35/35):**
+- **AI-01 sanitized diagnostics:** Added allowlisted diagnostic `reason` metadata (`repository_error`, `provider_http_status`, `provider_transport`, `provider_timeout`, `client_aborted`, `provider_invalid_output`, `invalid_input`, `context_not_found`, `rate_limited`, `feature_disabled`, `unexpected_internal`), `durationMs`, and bounded provider `httpStatus` in `backend/src/controllers/ai-controller.js`, `backend/src/services/ai-service.js`, and `backend/src/services/gemini-provider.js`. Public error contracts, timeouts, rate limits, and secret-safe logging are preserved. **AI-01 root cause remains INCONCLUSIVE** until controlled local runtime reproduction.
+- **AI-02 Vietnamese instruction:** Updated `EXPLANATION_INSTRUCTION` in `backend/src/services/ai-service.js` to explicitly require natural, grammatically correct Vietnamese with full standard Vietnamese diacritics and tone marks, English lexical examples with natural Vietnamese translations, and accurate mnemonic guidance, without CEFR references or blanket accent-rejection. Real Vietnamese output quality is **NOT TESTED** in this gate.
+- **HD-79 outbound data minimization:** Restricted Assistant outbound `data` sent to Gemini to `{ word, part_of_speech, meaning_vi }` (removing `cefr_level`). Per HUMAN decision, `ai-approved-senses.js` and the existing `[word, part_of_speech, meaning_vi, cefr_level]` SHA-256 fingerprint tuple and manifest remain unchanged and fail-closed.
+- **Targeted tests:** `node --test --test-concurrency=1 test/ai/ai-vocabulary-assistant.test.js test/ai/ai-set-generator.test.js` passed **35/35** (12 Assistant + 23 Generator) using mocks only; `node --check` passed on all four modified JS files.
+- **Status summary:** AI Integration V1 remains **IN_PROGRESS** (not DONE); **AI-03** side panel remains **DESIGN PENDING**; **AI-04** semantic acceptance remains **OPEN**; Set Generator release remains **DEFERRED**; Production activation remains **BLOCKED**.
+
+## Prompt 345-R3A-R & 345-R3 — AI-01 root cause & repository remediation (2026-11-29)
+
+**345-R3A-R controlled runtime evidence (TEST `afyqslnhjiykkjogaqpy`):**
+- Attempt #1 (`bus shelter`, cold): HTTP `503`, `AI_PROVIDER_UNAVAILABLE`, `reason: 'repository_error'`, `2,577 ms` (service) / `2,583 ms` (controller), 0 upstream Gemini calls.
+- Attempt #2 (`bus shelter`, explicit retry): HTTP `200`, `4,710 ms`, 1 upstream Gemini call.
+- Total real Gemini budget consumed: **1/3** (`bus shelter` passed HUMAN screenshot inspection for Vietnamese diacritics, sense accuracy, collocations, bilingual examples, and mnemonic guidance; broader AI-02/AI-04 quality remains **NOT TESTED**).
+- Two unexpected `LEARNING_SESSION` rows (`SET`/`SRS` at `2026-11-29T03:06:32.482Z`, `SET`/`NORMAL` at `2026-11-29T03:06:57.958Z`) were created when the Flashcard UI initialized; both are preserved without cleanup/rollback.
+- Generator runtime isolation (`AI_SET_GENERATOR_ENABLED=false`) remains **NOT TESTED** in live runtime.
+
+**345-R3 repository diagnostic & root cause (VERIFIED at repository layer):**
+- Added allowlisted Prisma/PostgreSQL error codes (`P2024`, `P2028`, `P1001`, `P1017`, `57014`, `55P03`, fallback `unknown`), active `repoPhase`, and monotonic phase timings (`txAcquireMs`, `txSetupMs`, `authzMs`, `vocabMs`, `txFinalizeMs`, `repoTotalMs`) in `backend/src/repositories/ai-vocabulary-repository.js`, `backend/src/services/ai-service.js`, and `backend/src/controllers/ai-controller.js`.
+- Cold repository reproduction on TEST `afyqslnhjiykkjogaqpy` reproduced `P2028` (Prisma interactive transaction API timeout) caused by `txAcquireMs` (`2,217 ms` cold > `maxWait: 500`) and cumulative in-transaction round-trips (`txSetupMs` `1,453–1,799 ms` + `authzMs` `930–1,636 ms` + `vocabMs` `8–819 ms` > `timeout: 2500`).
+- **Implemented fix:** Updated `findExplanationVocabulary` transaction options in `backend/src/repositories/ai-vocabulary-repository.js` to `{ maxWait: 3000, timeout: 7000, isolationLevel: "RepeatableRead" }` while preserving the 14-second route deadline in `ai-controller.js` and keeping `read()` for Generator unchanged.
+
+**Verification & remaining gaps:**
+- Targeted mock backend tests: **36/36 PASS** (`test/ai/ai-vocabulary-assistant.test.js` + `test/ai/ai-set-generator.test.js`); `node --check` passed on all modified JS files.
+- Cold repository-level verification on TEST `afyqslnhjiykkjogaqpy` (0 Gemini calls, 0 DB writes): `cold_1` **PASS** (`5,236 ms`), `warm_2` **PASS** (`2,059 ms`).
+- Authenticated end-to-end Assistant verification after the fix and Generator runtime isolation remain **NOT TESTED**. **AI-03** side panel remains **DESIGN PENDING**, **AI-04** remains **OPEN**, Set Generator remains **DEFERRED**, and Production activation remains **BLOCKED**.
+
+## Prompt 345-R4 — Assistant side panel & responsive completion (2026-11-29)
+
+**Implementation (`frontend/src/learning/`):**
+- Updated `ai-explanation-dialog.jsx`, `use-ai-explanation.js`, `flashcard-presentation.jsx`, `learning-foundation-page.jsx`, and `global-review-page.jsx` so the Assistant renders a non-modal right-side `<aside>` panel (`320–400px` wide, 16px gap from Flashcard, top-aligned, stable height, no backdrop/focus trap) whenever `viewportWidth - cardRect.right - 16 - 16 >= 320` (e.g. `1280px+`), and falls back to the existing `<dialog>` modal when `availableRight < 320` (e.g. `320/390/768/1024/1279px`).
+- Preserved centered Flashcard geometry, progress bar, navigation, and SRS controls; closed the panel on card navigation or returning to the front face; prevented keyboard interactions inside the surface from flipping/navigating cards; and preserved explanation/tab state across threshold resizes without duplicate requests.
+
+**Targeted verification (PASS):**
+- `frontend/test/ai-explanation.test.js`: **3/3 PASS**.
+- Scoped ESLint on all 5 modified frontend `src/` files and `e2e/auth/ai-vocabulary-assistant.spec.js`: **PASS** (0 errors, 0 warnings).
+- Playwright Chromium (`e2e/auth/ai-vocabulary-assistant.spec.js`): **20/20 PASS** (18.6s), covering `320/390/768/1024/1279/1280/1440/1536px`, Flashcard bounding-box invariance, threshold switching, NORMAL/SRS/Global Review, cache, focus, and keyboard isolation.
+- Frontend production build (`npm run build`): **PASS** (1.98s).
+
+**Remaining status:**
+- **AI-03:** Implemented and mock-verified; HUMAN visual acceptance remains **PENDING**.
+- **345-R3 repository fix:** Authenticated end-to-end runtime verification remains **NOT TESTED**.
+- **AI-02 / AI-04:** Broader Vietnamese output quality remains **OPEN** / **NOT TESTED**; **Generator** remains **DEFERRED**; **Production activation** remains **BLOCKED**; AI V1 remains **IN_PROGRESS** (not DONE).
+
+## Prompt 345-R4-F — Assistant panel remediation (2026-11-29)
+
+- Addressed the four findings from 345-R4-R. Responsive transitions retain focus inside Assistant, the short-desktop panel follows learning-region scroll, leaving the learning screen aborts a pending client request, and the Gemini disclosure lists the three outbound vocabulary fields.
+- Disclosure version `gemini:word,pos,meaning-vi:v2` covers the English word, part of speech, and Vietnamese meaning. CEFR remains in internal fingerprint verification.
+- **Targeted verification PASS:** 3/3 unit tests, 22/22 mock Chromium scenarios, scoped ESLint with no errors or warnings, and the frontend production build. At the 1279/1280px transition, consent, loading and result focus were retained with one request through the resize sequence. At 1440×520px, Flashcard and panel each moved 60px on learning-region scroll. Chromium reported `net::ERR_ABORTED` on unmount. Reopening the same sense fetched a fresh result, and a second remount reused that successful result.
+- **AI V1 IN_PROGRESS.** HUMAN visual acceptance for AI-03 remains **PENDING**. Authenticated real-stack verification of the 345-R3 fix and Generator runtime isolation remain **NOT TESTED**. Generator release remains **DEFERRED** and Production activation remains **BLOCKED**.
+
+## Prompt 346 — Assistant final runtime verification (2026-11-29)
+
+- HUMAN confirmed **ACCEPTED** visual acceptance for AI-03 after 345-R4-F. The targeted mock and focused review results from that checkpoint remain the UI evidence.
+- **VERIFIED offline preflight:** The guarded TEST configuration matches Supabase project `afyqslnhjiykkjogaqpy`. The existing resolver accepted `gemini-3.5-flash-lite` and the 60-entry HD-78 TEST manifest with Assistant ON and Generator OFF. The running local preview still uses the mock provider.
+- **BLOCKED before authenticated runtime:** The checkpoint could not establish a supported sign-in for the TEST account that owns the private HD-78 sets. No real-provider server was started. Actual Gemini usage was **0/6**, with no authenticated requests or TEST data mutations from this checkpoint.
+- **NOT TESTED:** Authenticated cold/warm reliability after 345-R3, runtime Gemini quality, real-provider consent/cache behavior, the database write boundary across authenticated actions, and Generator endpoint isolation and manual set creation availability in the real-provider configuration.
+- AI Integration V1 remains **IN_PROGRESS** pending final HUMAN acceptance and integration. Generator remains **DEFERRED** and Production activation remains **BLOCKED**.
+
+### Prompt 346-R — Authenticated handoff and Generator isolation
+
+- **VERIFIED:** HUMAN signed in as the active USER who owns all three private HD-78 sets. The authenticated capability projection showed Assistant ON and Generator OFF. Read-only snapshots showed exactly one additional authentication session (8 → 9) and no other changes in the observed groups.
+- **PASS:** The Generator entry was absent. The authenticated disabled endpoint returned HTTP `503 AI_DISABLED` with no draft and no Gemini attempt. The manual vocabulary-set form opened and was cancelled. Manual save was **NOT TESTED**. The post-check database snapshot matched the post-login state.
+- The runtime guard blocked a background POST before it reached the backend. The first trace recorded only the method and broad request category. The application shell can automatically call the notification refresh endpoint, which can write by design. The continuation blocks that endpoint explicitly.
+- The first ephemeral browser closed at the guard stop. Assistant learning and real-response checks remain **NOT TESTED**, with **0/6** Gemini attempts used.
+
+### Prompt 346-R — Second authenticated runtime attempt
+
+- **VERIFIED:** The authorized owner signed in again. The read-only snapshot recorded one additional authentication session (9 → 10). Reading the three private HD-78 sets changed none of the observed groups.
+- The browser guard blocked a learning POST during Flashcard initialization. The UI timed out before a card could be flipped. A follow-up read-only snapshot matched the previous snapshot across 19 groups and XP total. The learning-session count stayed at 25.
+- **PASS, read-only diagnostic:** The real CEFR start-pass service returned `CEFR_PASS_NOT_FOUND` for each of the three private HD-78 sets under a READ ONLY transaction. The frontend invokes this endpoint during initialization and uses that response to enter ordinary learning. The guard trace identified only the request category, so attribution of the blocked request to that endpoint remains **INCONCLUSIVE**.
+- **BLOCKED:** The verification browser and runtime were shut down. Gemini usage remains **0/6**. Post-remediation cold/warm latency, Vietnamese output, consent and cache, and the Assistant-specific database write boundary remain **NOT TESTED**. Generator isolation passed in the first authenticated run. AI V1 remains **IN_PROGRESS**, Generator **DEFERRED**, Production activation **BLOCKED**.
+
+### Prompt 346-R2 — Corrected runtime harness, HUMAN login handoff
+
+- Traced the private-set Flashcard path. `GET /api/learning/sets/:setId` reads the learning projection. `POST /api/learning-path/sets/:setId/passes` returns `CEFR_PASS_NOT_FOUND` for each verified private HD-78 set. The ordinary fallback uses `POST /api/learning-sessions` for session and snapshot creation and `GET /api/learning-sessions/:sessionId` for session reads. An explicit NORMAL flip uses `PUT /api/learning-sessions/:sessionId/items/:vocabularyId/reveal` to acknowledge evidence. The second R run did not record the exact blocked route.
+- The temporary harness guards the actual CEFR handler transaction with PostgreSQL READ ONLY. Browser scopes limit session creation and flip acknowledgement to the selected approved set and session. The harness records HTTP methods and sanitized route templates and blocks out-of-scope mutations, including notification refresh, ratings and completion. Route policy checks passed 16/16 and the live READ ONLY probe passed.
+- The new guarded TEST preview is paused at HUMAN login with Assistant ON, Generator OFF and the real `gemini-3.5-flash-lite` adapter configured. The pre-login baseline covers 19 groups with 10 authentication sessions and 25 learning sessions. Gemini usage is **0/6**. Authenticated Assistant runtime acceptance remains pending.
+
+### Prompt 346-R2 — Dashboard diagnosis and authenticated Assistant sample
+
+- **VERIFIED:** The Dashboard errors followed the pre-confirmation harness gate. Backend and frontend proxy routing were healthy. After the gate opened in the same login, all five authenticated Dashboard read endpoints returned HTTP `200` with success envelopes. The Dashboard probes changed none of the observed database groups.
+- **PASS for one A2 sample:** `bus shelter` returned HTTP `200` on the first uncached Assistant request with **1 real Gemini attempt**. Browser click-to-response was 12,427 ms, the backend HTTP request was 12,309 ms, service duration was 11,721 ms and provider headers arrived after 8,892 ms. Successful repository timing was unavailable. Earlier authenticated reads had already used the database pool, so a genuinely cold connection was **NOT TESTED**. The three tabs worked and cached reopening sent no further request. Opening learning, flipping and dismissing consent sent no automatic AI request.
+- The A2 result matched the canonical noun meaning and passed response schema validation. English examples and the mnemonic were usable. The comparison with `bus stop` implied that seating defines a shelter, and one Vietnamese translation was literal. B1 and B2 quality remain **NOT TESTED**.
+- **VERIFIED write boundary for this run:** One authentication session was added (10 → 11). SRS initialization and switching to NORMAL in two sets added four learning sessions (25 → 29) and 40 snapshot items (206 → 246). Each explicit NORMAL flip changed only item evidence. The A2 Assistant interaction and the incomplete B1 interaction added no writes across the 19 observed groups or XP total.
+- **BLOCKED for the remaining Assistant samples:** The driver reloaded the application between samples but only confirmed first-sample consent. It timed out waiting for a B1 request and closed the ephemeral browser and runtime. No B1 or B2 provider call occurred. Gemini usage is **1/6**. The previously verified Generator isolation and manual-form availability remain valid. AI V1 remains **IN_PROGRESS**, Generator **DEFERRED**, Production activation **BLOCKED**.
+
+### Prompt 346-R3 — HUMAN-assisted B1 and B2 handoff
+
+- Guarded TEST runtime is paused before HUMAN login with Assistant ON, Generator OFF, the approved 60-sense manifest and `gemini-3.5-flash-lite`. The READ ONLY baseline covers 19 groups, with 11 authentication sessions and 29 learning sessions. The new run used no Gemini calls. Cumulative usage is **1/6**, with a hard cap of five additional actual attempts.
+- The planned samples are B1 `meeting agenda` and B2 `account recovery`. Use one isolated authenticated browser and the default SRS Flashcard path without ratings. HUMAN will flip only the selected card and respond to the consent visible in the application. The monitor gates each request and captures read-only database snapshots, Assistant transaction timing, backend and browser latency, and actual provider attempts.
+- Carry forward the A2 runtime margin and semantic limitation. The `bus shelter` backend response took 12,309 ms against a 14,000 ms deadline, and the generated distinction from `bus stop` overstates the role of seating. B1 and B2 remain pending. No genuinely cold database connection is claimed.
+
+### Prompt 346-R3 — Remaining runtime acceptance results
+
+- **PASS:** The authorized TEST owner completed B1 `meeting agenda` and B2 `account recovery` in the same isolated browser login. Each returned HTTP `200` and a valid structured explanation on one real Gemini attempt. Including the valid A2 run, cumulative actual usage was **3/6** with no retries.
+- **Measured milliseconds (repository / backend HTTP / browser / provider headers):** B1 2,791 / 11,975 / 12,002 / 8,685. B2 3,329 / 7,339 / 7,350 / 3,331. Prisma transaction acquisition took 464 ms and 441 ms. Both backend responses fit the 14,000 ms deadline. B1 was the first Assistant request in this run and B2 was subsequent. Both followed authenticated TEST reads. A genuinely cold database connection remains **NOT TESTED**. The A2 latency margin remains a residual risk.
+- **Quality:** B1 correctly distinguishes a meeting agenda from meeting minutes and gives useful examples such as “We need to add one more item to the meeting agenda.” The mnemonic's “lịch trình chi tiết” could imply more scheduling detail than an agenda requires. B2 correctly explains regaining account access and distinguishes the broader process from a password reset. Its example about following account recovery steps is clear, with some repetitive Vietnamese phrasing. These are sample-level findings. The A2 seating qualification remains recorded.
+- **VERIFIED write boundary:** R3 added one authentication session (11 → 12), two SRS learning sessions (29 → 31) and 20 snapshot items (246 → 266). Both SRS flips and both Assistant actions caused no change across the 19 observed groups or XP total. Across the authenticated checkpoint, counts went 8 → 12, 25 → 31 and 206 → 266 respectively. The earlier NORMAL flips changed only their item evidence. No ratings, completion or cleanup were performed.
+- **READY FOR FINAL REVIEW.** The Gemini-enabled runtime and Chromium were stopped. HUMAN visual acceptance and the previously verified Generator isolation remain on record. Manual set save, real-provider cancellation and genuinely cold database timing remain **NOT TESTED**. AI V1 remains **IN_PROGRESS** pending final HUMAN review and integration. Generator remains **DEFERRED** and Production activation remains **BLOCKED**.
+
+## AI Integration V1 current status
+
+**Prompt 348 · Documentation reconciliation · 2026-11-29.** The checkpoint
+entries above preserve their point-in-time results. This section records the
+current status after checkpoints 346 and 347.
+
+| Item | Current status |
+| --- | --- |
+| AI Integration V1 | **IN_PROGRESS**. Git integration remains pending. |
+| HD-79 scope | Vocabulary Assistant is the sole V1 release target. The Set Generator implementation is preserved and its release is **DEFERRED**. |
+| Feature flags | Assistant and Generator are enabled independently. Both default off, and Generator stays off for V1. |
+| Gemini adapter | Implemented and verified in controlled local TEST with the approved HD-78 manifest, Assistant on and Generator off. |
+| Production AI activation | **BLOCKED**. Both Production AI flags stay off. |
+| HUMAN Visual Acceptance | **ACCEPTED** for the Assistant panel and modal. |
+| HUMAN Final Acceptance | **ACCEPTED**. HUMAN accepted the recorded verification limits and residual risks. |
+| Checkpoint 346 | **PASS WITH LIMITATIONS** for the controlled TEST evidence below. |
+| Checkpoint 347 | **PASS**, with no **MUST FIX** findings. Prompt 348 addresses its documentation-only **SHOULD FIX** finding. |
+
+### Verification evidence and limitations
+
+- Three approved real Gemini samples succeeded in set learning: A2 `bus shelter`,
+  B1 `meeting agenda`, and B2 `account recovery`. Actual provider usage was
+  **3 of 6 authorized calls**, with no retries.
+- A2 and B1 had narrow margins against the 14,000 ms backend deadline.
+  Backend response times were 12,309 ms for A2 and 11,975 ms for B1. The
+  samples showed minor semantic over-specificity and Vietnamese wording
+  limitations, including the A2 implication that a bus shelter has seating
+  and repetitive phrasing in B2.
+- Prior focused checks verified consent dismissal, three-tab rendering and
+  cached reopening. The observed Assistant interactions made no TEST writes.
+  Generator runtime isolation passed, and the manual create form was available.
+- **NOT TESTED:** a genuinely cold database connection, real-provider
+  cancellation, manual set save, real-provider Global Review, and broader
+  browser coverage beyond the recorded Chromium checks. Global Review and
+  cancellation have mock evidence.
+
+HUMAN authorized two local commits for the AI V1 changes and the agent skill
+metadata. Push, merge and deployment require separate authorization.
+Production activation remains subject to the
+[privacy and activation gates](plans/AI_INTEGRATION_V1_PLAN.md#privacy-and-activation-gates).

@@ -131,6 +131,10 @@ export function createLearningPathRepository(prisma) {
       });
     },
 
+    readActivitySetClassification(setId) {
+      return prisma.vOCABULARY_SET.findUnique({ where: { id: setId }, select: { is_public: true, cefr_level: true } });
+    },
+
     async lockActivitySetClassification(setId) {
       const rows = await prisma.$queryRaw`
         SELECT "id", "owner_id", "is_public", "cefr_level"

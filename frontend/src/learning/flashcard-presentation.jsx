@@ -1,4 +1,5 @@
-import { LoaderCircle, RotateCcw, Volume2 } from "lucide-react";
+import { LoaderCircle, RotateCcw, Sparkles, Volume2 } from "lucide-react";
+import { AI_ENTRY_BUTTON_CLASSES, AI_ENTRY_SURFACE_CLASSES } from "../components/button-styles.js";
 import { FocusModeHeader } from "../components/focus-mode-header.jsx";
 
 const AUDIO_BUTTON_CLASSES = "inline-flex size-11 min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-[var(--accent-primary-soft)] p-0 text-[var(--accent-primary-pressed)] transition-[transform,background-color,color,box-shadow] duration-150 hover:not-disabled:-translate-y-px hover:not-disabled:bg-[#dceffd] focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--accent-primary-focus)] disabled:cursor-not-allowed disabled:opacity-[0.58] motion-reduce:transform-none motion-reduce:transition-none [&_svg]:size-[1.3rem]";
@@ -61,15 +62,30 @@ export function FlashcardCard({
   meaning,
   onAudio,
   onCardClick,
+  onExplain,
   overlay = null,
   revealed,
+  stageRef,
 }) {
   const audioIsDisabled = audioDisabled ?? disabled;
+  const showExplanation = revealed && Boolean(onExplain);
+  const separateFlipTarget = interactive && showExplanation;
+
+  function setStageNode(node) {
+    if (stageRef) stageRef.current = node;
+    if (!separateFlipTarget && interactionRef) interactionRef.current = node;
+  }
+
+  function flip(event) {
+    const restoreFlipFocus = interactive && onExplain && interactionRef?.current === document.activeElement;
+    onCardClick?.(event);
+    if (restoreFlipFocus) requestAnimationFrame(() => interactionRef.current?.focus());
+  }
 
   function handleKeyDown(event) {
     if (!interactive || disabled || !["Enter", " "].includes(event.key)) return;
     event.preventDefault();
-    onCardClick?.(event);
+    flip(event);
   }
 
   const visibleFaceLabel = revealed
@@ -88,7 +104,7 @@ export function FlashcardCard({
   ) : null;
 
   return (
-    <div className="learning-flip-stage relative grid min-h-[22rem] w-full shrink-0 cursor-pointer self-center rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary-focus)] lg:min-h-96 max-[700px]:min-h-56 max-[700px]:rounded-[1.1rem]" aria-busy={busy || undefined} onClick={onCardClick} ref={interactionRef} {...interaction}>
+    <div className="learning-flip-stage relative grid min-h-[22rem] w-full shrink-0 cursor-pointer self-center rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary-focus)] lg:min-h-96 max-[700px]:min-h-56 max-[700px]:rounded-[1.1rem]" aria-busy={busy || undefined} onClick={flip} ref={setStageNode} {...(separateFlipTarget ? {} : interaction)}>
       <div className={`learning-card-flipper relative grid min-h-0 min-w-0 rounded-3xl border border-[#b9dcf6] bg-white shadow-[0_16px_36px_rgb(30_41_59/8%)] focus-within:ring-1 focus-within:ring-[var(--accent-primary-focus)] max-[700px]:rounded-[1.1rem] ${revealed ? "is-revealed" : ""}`}>
         <section className="learning-card relative flex min-h-0 min-w-0 w-full flex-col rounded-[inherit] p-[clamp(1.1rem,2.5vw,1.75rem)] max-[700px]:p-4" aria-labelledby="learning-card-word" aria-hidden={revealed} inert={revealed || undefined}>
           <div className="learning-front-content flex min-h-0 flex-1 items-center justify-center">
@@ -110,9 +126,15 @@ export function FlashcardCard({
               </div>
               {audioButton}
             </div>
-            {meaning ? <div className="mt-[0.4rem] flex flex-wrap gap-2 [&_span]:rounded-full [&_span]:bg-[var(--accent-primary-soft)] [&_span]:px-[0.65rem] [&_span]:py-[0.3rem] [&_span]:text-[0.78rem] [&_span]:font-extrabold [&_span]:text-[var(--accent-primary-pressed)]"><span>{meaning.part_of_speech}</span>{meaning.cefr_level ? <span>{meaning.cefr_level}</span> : null}</div> : null}
+            {meaning ? <div className={`mt-[0.4rem] flex gap-2 [&>span]:rounded-full [&>span]:bg-[var(--accent-primary-soft)] [&>span]:px-[0.65rem] [&>span]:py-[0.3rem] [&>span]:text-[0.78rem] [&>span]:font-extrabold [&>span]:text-[var(--accent-primary-pressed)] ${showExplanation ? "min-w-0 items-center" : "flex-wrap"}`}>
+              <span className={showExplanation ? "min-w-0 truncate" : undefined}>{meaning.part_of_speech}</span>
+              {meaning.cefr_level ? <span className="shrink-0">{meaning.cefr_level}</span> : null}
+              {showExplanation ? <button type="button" disabled={disabled} aria-label="Giải thích AI" className={`${AI_ENTRY_BUTTON_CLASSES} relative z-10 -my-2 inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0`} onClick={(event) => { event.stopPropagation(); onExplain(event.currentTarget); }}>
+                <span aria-hidden="true" className={`${AI_ENTRY_SURFACE_CLASSES} inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 text-xs font-bold`}><Sparkles className="size-3.5" /> <span className="hidden sm:inline">Giải thích AI</span><span className="sm:hidden">AI</span></span>
+              </button> : null}
+            </div> : null}
           </header>
-          <div className="m-0 max-w-[43rem] pt-[0.65rem]">
+          <div className="m-0 max-w-[43rem] pt-[0.65rem] focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-sky-600" ref={separateFlipTarget ? interactionRef : undefined} {...(separateFlipTarget ? interaction : {})}>
             {meaning ? (
               <article aria-labelledby={`meaning-${meaning.id}`}>
                 <h3 className="m-0 text-[clamp(1.45rem,3.2vw,2rem)] leading-[1.3] text-slate-900 focus-visible:outline-0" id={`meaning-${meaning.id}`} ref={answerHeadingRef} tabIndex={-1}>{meaning.meaning_vi}</h3>

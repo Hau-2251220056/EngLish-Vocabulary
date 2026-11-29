@@ -1,8 +1,8 @@
 // @ts-nocheck
-export function createLearningSessionController({ learningSessionService, streakService }) {
+export function createLearningSessionController({ learningSessionService, streakService, explainEligibility = (value) => value }) {
   return Object.freeze({
     create: handler(async (req) => learningSessionService.createSession(req.user.id, req.body), (result) => result.replayed ? 200 : result.session ? 201 : 200),
-    read: handler((req) => learningSessionService.readSession(req.user.id, req.params.sessionId)),
+    read: handler(async (req) => explainEligibility(await learningSessionService.readSession(req.user.id, req.params.sessionId))),
     reveal: handler((req) => learningSessionService.acknowledgeNormalReveal(req.user.id, req.params.sessionId, req.params.vocabularyId, req.body)),
     complete: handler((req) => learningSessionService.completeNormalSession(req.user.id, req.params.sessionId, req.body)),
     readStreak: handler((req) => streakService.getCurrentStreak(req.user.id)),

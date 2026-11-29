@@ -23,6 +23,8 @@ import {
   reconcileNormalLearningSession,
 } from "./normal-learning-session.js";
 import { runPathOperation } from "./learning-path-run.js";
+import { useAiExplanation } from "./use-ai-explanation.js";
+import { AiExplanationDialog } from "./ai-explanation-dialog.jsx";
 import {
   FlashcardCard,
   FlashcardProgress,
@@ -150,6 +152,7 @@ function LearningFoundation({ user, setId, reviewContext }) {
   const answerHeadingRef = useRef(null);
   const summaryHeadingRef = useRef(null);
   const modeHeadingRef = useRef(null);
+  const cardStageRef = useRef(null);
   const normalPendingStatusRef = useRef(null);
   const normalRetryButtonRef = useRef(null);
   const normalProgressionButtonRef = useRef(null);
@@ -350,6 +353,13 @@ function LearningFoundation({ user, setId, reviewContext }) {
   const retryEvent = ordinarySrs
     ? (currentOrdinaryAttempt?.vocabulary_id === currentId ? currentOrdinaryAttempt : null)
     : modeRetry?.session_id === srsSession?.session_id ? modeRetry ?? null : null;
+  const ai = useAiExplanation({
+    enabled: user.capabilities?.ai_vocabulary_assistant === true, accountId: user.id,
+    sessionId: mode === "NORMAL" ? normalSession?.session_id : srsSession?.session_id,
+    context: { kind: "set", set_id: setId }, card: currentCard, meaning: primaryMeaning,
+    available: status === "ready" && !pendingMode && (mode === "NORMAL" ? normalSessionStatus === "ACTIVE" : srsSessionStatus === "ACTIVE"),
+    revealed,
+  });
   const pendingRating = pendingLearningRating(eventState, retryEvent);
   useEffect(() => {
     if (status !== "ready" || mode !== "NORMAL" || !runState || cards.length === 0
@@ -530,7 +540,7 @@ function LearningFoundation({ user, setId, reviewContext }) {
 
   useEffect(() => {
     function handleKeyDown(event) {
-      if (status !== "ready" || pendingMode || !currentCard || eventState === "pending"
+      if (event.target?.closest?.("[data-ai-explanation-surface]") || status !== "ready" || pendingMode || !currentCard || eventState === "pending"
         || (!isKeyboardShortcutSafe(event.target) && !isNormalNavigationArrow(event))) return;
       if (event.code === "Space") {
         event.preventDefault();
@@ -1262,9 +1272,12 @@ function LearningFoundation({ user, setId, reviewContext }) {
           meaning={primaryMeaning}
           onAudio={playFromSpeaker}
           onCardClick={handleCardClick}
+          onExplain={ai.open}
           overlay={pendingMode || (mode === "NORMAL" && normalSessionStatus === "idle") ? <div className="absolute inset-0 z-10 grid place-items-center rounded-3xl bg-white/85 px-4 backdrop-blur-[1px]"><LoadingIndicator label={pendingMode ? "Đang chuyển chế độ…" : "Đang chuẩn bị phiên học…"} /></div> : null}
           revealed={revealed}
+          stageRef={cardStageRef}
         />
+        {ai.dialog ? <AiExplanationDialog key={ai.dialog.cacheKey} {...ai.dialog} anchorRef={cardStageRef} /> : null}
         <div className="mt-3 grid min-h-[3.35rem] shrink-0 place-items-center">
           {mode === "SRS" ? <SrsRatingControls
              disabled={eventState === "pending" || Boolean(pendingMode) || Boolean(retryEvent || currentOrdinaryAttempt)

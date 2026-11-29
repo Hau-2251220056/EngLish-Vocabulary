@@ -1,6 +1,9 @@
 import { BookOpenCheck, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuthentication } from "../auth/use-authentication.js";
+import { useAiExplanation } from "./use-ai-explanation.js";
+import { AiExplanationDialog } from "./ai-explanation-dialog.jsx";
 import { LoadingIndicator } from "../components/loading-indicator.jsx";
 import { LearningApiError, learningService } from "../services/learning-service.js";
 import { learningSessionService } from "../services/learning-session-service.js";
@@ -24,6 +27,7 @@ import {
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 font-extrabold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary-focus)] disabled:cursor-not-allowed disabled:opacity-60";
 
 export function GlobalReviewPage() {
+  const { user } = useAuthentication();
   const [status, setStatus] = useState("loading");
   const [session, setSession] = useState(null);
   const [cards, setCards] = useState([]);
@@ -35,6 +39,7 @@ export function GlobalReviewPage() {
   const [pendingRating, setPendingRating] = useState(null);
   const [cardTransitionVersion, setCardTransitionVersion] = useState(0);
   const cardButtonRef = useRef(null);
+  const cardStageRef = useRef(null);
   const loadingFocusRef = useRef(null);
   const retryButtonRef = useRef(null);
   const retryRequestedRef = useRef(false);
@@ -87,6 +92,11 @@ export function GlobalReviewPage() {
   const currentId = queue[0] ?? null;
   const currentCard = cards.find(({ id }) => id === currentId) ?? null;
   const meaning = useMemo(() => selectPrimaryMeaning(currentCard?.meanings), [currentCard]);
+  const ai = useAiExplanation({
+    enabled: user?.capabilities?.ai_vocabulary_assistant === true, accountId: user?.id,
+    sessionId: session?.id, context: { kind: "global_review", session_id: session?.id },
+    card: currentCard, meaning, available: status === "ready", revealed,
+  });
   const resolvedCount = session ? session.snapshot_size - new Set(queue).size : 0;
 
   useEffect(() => {
@@ -150,8 +160,11 @@ export function GlobalReviewPage() {
           interactive
           meaning={meaning}
           onCardClick={() => setRevealed((value) => !value)}
+          onExplain={pendingRating ? null : ai.open}
           revealed={revealed}
+          stageRef={cardStageRef}
         />
+        {ai.dialog ? <AiExplanationDialog key={ai.dialog.cacheKey} {...ai.dialog} anchorRef={cardStageRef} /> : null}
         {error ? <p className="rounded-xl bg-red-50 p-3 text-red-800" role="alert">{error}</p> : null}
         <div className="mt-3 grid min-h-[3.35rem] shrink-0 place-items-center">
           <SrsRatingControls

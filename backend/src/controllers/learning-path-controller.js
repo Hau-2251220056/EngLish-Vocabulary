@@ -1,6 +1,6 @@
 // @ts-nocheck
 
-export function createLearningPathController({ learningPathService }) {
+export function createLearningPathController({ learningPathService, explainEligibility = (value) => value }) {
   return Object.freeze({
     readPath: handler((req) => learningPathService.getPath(req.user.id)),
     startPass: handler(
@@ -9,7 +9,7 @@ export function createLearningPathController({ learningPathService }) {
     ),
     readPass: handler((req) => learningPathService.readPass(req.user.id, req.params.passId)),
     createNextSession: handler(
-      (req) => learningPathService.createNextSession(req.user.id, req.params.passId, req.body),
+      async (req) => explainEligibility(await learningPathService.createNextSession(req.user.id, req.params.passId, req.body)),
       (result) => result.replayed || result.resumed || !result.session ? 200 : 201,
     ),
     restartPass: handler(

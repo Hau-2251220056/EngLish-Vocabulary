@@ -1,3 +1,8 @@
+---
+name: task
+description: Break an approved technical PLAN into small, concrete, traceable implementation tasks without modifying source code.
+---
+
 # TASK Skill
 
 ## Purpose

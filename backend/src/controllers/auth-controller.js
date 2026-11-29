@@ -4,7 +4,14 @@ const SESSION_COOKIE_NAME = "session_id";
 const GOOGLE_BINDING_COOKIE_NAME = "google_auth_binding";
 const GOOGLE_CHALLENGE_LIFETIME_MS = 5 * 60 * 1000;
 
-export function createAuthenticationController({ authenticationService, googleAuthenticationService, googleAllowedOrigins = [] }) {
+export function createAuthenticationController({ authenticationService, googleAuthenticationService, googleAllowedOrigins = [], aiCapabilities }) {
+  function toSessionUser(user) {
+    return {
+      ...toPublicUserIdentity(user),
+      ...(user.role === "USER" && aiCapabilities ? { capabilities: aiCapabilities } : {}),
+    };
+  }
+
   return {
     async register(req, res, next) {
       const { display_name, email, password } = req.body ?? {};
@@ -40,7 +47,7 @@ export function createAuthenticationController({ authenticationService, googleAu
         res.status(200).json({
           success: true,
           data: {
-            user: toPublicUserIdentity(user),
+            user: toSessionUser(user),
           },
         });
       } catch (error) {
@@ -87,7 +94,7 @@ export function createAuthenticationController({ authenticationService, googleAu
         });
         clearGoogleBindingCookie(res);
         setSessionCookie(req, res, sessionToken);
-        res.status(200).json({ success: true, data: { user: toPublicUserIdentity(user) } });
+        res.status(200).json({ success: true, data: { user: toSessionUser(user) } });
       } catch (error) {
         clearGoogleBindingCookie(res);
         handleKnownServiceError(error, res, next);
@@ -121,7 +128,7 @@ export function createAuthenticationController({ authenticationService, googleAu
 
       res.status(200).json({
         success: true,
-        data: toPublicUserIdentity(req.user),
+        data: toSessionUser(req.user),
       });
     },
   };
