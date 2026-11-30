@@ -253,7 +253,7 @@ function requireRatingProgress(value, request) {
 
 function serializeProgressQuery(query) {
   if (!isRecord(query)) throw invalidProgressQueryError();
-  const supportedFields = new Set(["page", "page_size", "status"]);
+  const supportedFields = new Set(["page", "page_size", "status", "scope"]);
   if (Object.keys(query).some((field) => !supportedFields.has(field))) {
     throw invalidProgressQueryError();
   }
@@ -269,6 +269,10 @@ function serializeProgressQuery(query) {
   if (query.status !== undefined) {
     if (!PROGRESS_STATUSES.has(query.status)) throw invalidProgressQueryError();
     params.status = query.status;
+  }
+  if (query.scope !== undefined) {
+    if (query.scope !== "library") throw invalidProgressQueryError();
+    params.scope = query.scope;
   }
   return params;
 }

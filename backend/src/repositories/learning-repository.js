@@ -10,10 +10,7 @@ export function createLearningRepository(prisma) {
         relationLoadStrategy: "join",
         where: {
           id: setId,
-          OR: [
-            { is_public: true },
-            { is_public: false, owner_id: userId },
-          ],
+          ...visibleSetWhere(userId),
         },
         select: {
           id: true,
@@ -126,9 +123,9 @@ export function createLearningRepository(prisma) {
       });
     },
 
-    listProgressForSummary(userId) {
+    listProgressForSummary(userId, libraryOnly) {
       return prisma.lEARNING_PROGRESS.findMany({
-        where: { user_id: userId },
+        where: progressWhere(userId, libraryOnly),
         select: {
           status: true,
           interval_days: true,
@@ -233,15 +230,15 @@ export function createLearningRepository(prisma) {
       });
     },
 
-    countProgress(userId, status, evaluatedAt) {
+    countProgress(userId, status, evaluatedAt, libraryOnly) {
       return prisma.lEARNING_PROGRESS.count({
-        where: effectiveProgressWhere(userId, status, evaluatedAt),
+        where: effectiveProgressWhere(progressWhere(userId, libraryOnly), status, evaluatedAt),
       });
     },
 
-    listProgress(userId, { status, skip, take, evaluatedAt }) {
+    listProgress(userId, { status, skip, take, evaluatedAt, libraryOnly }) {
       return prisma.lEARNING_PROGRESS.findMany({
-        where: effectiveProgressWhere(userId, status, evaluatedAt),
+        where: effectiveProgressWhere(progressWhere(userId, libraryOnly), status, evaluatedAt),
         orderBy: [
           { last_reviewed_at: { sort: "desc", nulls: "last" } },
           { created_at: "desc" },
@@ -315,6 +312,12 @@ function progressSelect() {
   };
 }
 
+function visibleSetWhere(userId) {
+  return {
+    OR: [{ is_public: true }, { is_public: false, owner_id: userId }],
+  };
+}
+
 function accessibleReviewSetWhere(userId, unlockedLevels) {
   return {
     OR: [
@@ -333,8 +336,13 @@ function reachableReviewProgressWhere(userId, accessibleSetWhere) {
 
 const LADDER_INTERVALS = [1, 3, 7, 14, 30];
 
-function effectiveProgressWhere(userId, status, evaluatedAt) {
-  const base = { user_id: userId };
+function progressWhere(userId, libraryOnly) {
+  return libraryOnly
+    ? reachableReviewProgressWhere(userId, visibleSetWhere(userId))
+    : { user_id: userId };
+}
+
+function effectiveProgressWhere(base, status, evaluatedAt) {
   if (!status) return base;
   if (status === "LEARNING") return { ...base, status: "LEARNING" };
   if (status === "NEEDS_REVIEW") {

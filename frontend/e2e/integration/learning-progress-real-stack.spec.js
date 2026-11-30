@@ -38,7 +38,7 @@ test.beforeAll(async () => {
   records = Object.fromEntries(createdUsers);
 
   await prisma.vOCABULARY.createMany({
-    data: Array.from({ length: 24 }, (_, index) => ({
+    data: Array.from({ length: 25 }, (_, index) => ({
       word: `${prefix} ${String(index + 1).padStart(2, "0")}`,
       phonetic: `/progress-${index + 1}/`,
     })),
@@ -54,6 +54,19 @@ test.beforeAll(async () => {
     "NEEDS_REVIEW",
     "NEEDS_REVIEW",
   ];
+  await prisma.vOCABULARY_SET.create({
+    data: {
+      name: `${prefix} Library`,
+      owner_id: records.learner.id,
+      is_public: false,
+      items: {
+        create: vocabularies.slice(0, statuses.length).map(({ id }, index) => ({
+          vocabulary_id: id,
+          position: index + 1,
+        })),
+      },
+    },
+  });
   await prisma.lEARNING_PROGRESS.createMany({
     data: statuses.map((status, index) => ({
       user_id: records.learner.id,
@@ -83,6 +96,14 @@ test.beforeAll(async () => {
         revision: 1,
         last_reviewed_at: new Date(Date.UTC(2026, 8, 25)),
       },
+      {
+        user_id: records.learner.id,
+        vocabulary_id: vocabularies[24].id,
+        status: "LEARNED",
+        review_count: 1,
+        revision: 1,
+        last_reviewed_at: new Date(Date.UTC(2026, 8, 25)),
+      },
     ],
   });
 });
@@ -100,6 +121,10 @@ test.afterAll(async () => {
       });
       await prisma.aUTH_SESSION.deleteMany({
         where: { user_id: { in: userIds } },
+      });
+      // Deleting fixture Sets cascades their memberships before Vocabulary cleanup.
+      await prisma.vOCABULARY_SET.deleteMany({
+        where: { owner_id: { in: userIds }, name: { startsWith: prefix } },
       });
     }
     await prisma.vOCABULARY.deleteMany({
@@ -119,15 +144,22 @@ test("USER sees isolated persisted overview without writes", async ({
   page,
 }) => {
   const before = await progressSnapshot(records.learner.id);
+  expect(before).toHaveLength(24);
+  expect(before.filter(({ status }) => status === "LEARNED")).toHaveLength(14);
+  expect(before).toContainEqual(expect.objectContaining({
+    vocabulary_id: vocabularies[24].id,
+    status: "LEARNED",
+  }));
   await login(page, accounts.learner);
   await page.goto("/my/learning-progress");
 
   await expect(page.getByRole("heading", { name: "Tiến độ học tập" })).toBeVisible();
   await expect(page.locator(".learning-progress-summary-card")).toHaveCount(4);
-  await expect(summaryCard(page, "Từ đã học")).toContainText("23");
-  await expect(summaryCard(page, "Đã thuộc")).toContainText("13");
-  await expect(summaryCard(page, "Đang học")).toContainText("8");
-  await expect(summaryCard(page, "Đến hạn ôn hôm nay")).toContainText("0");
+  await expect(summaryCard(page, "Từ đã học").locator("strong")).toHaveText("23");
+  await expect(summaryCard(page, "Đã thuộc").locator("strong")).toHaveText("13");
+  await expect(summaryCard(page, "Đang học").locator("strong")).toHaveText("8");
+  // The owned Set also makes all 23 unscheduled rows eligible for Review Center.
+  await expect(summaryCard(page, "Đến hạn ôn hôm nay").locator("strong")).toHaveText("23");
   await expect(page.getByRole("list", { name: "Hoạt động học trong 7 ngày" }).getByRole("listitem")).toHaveCount(7);
   await expect(page.getByText("Chưa đủ dữ liệu để xác định hoạt động trong 7 ngày này.")).toBeVisible();
   await expect(page.getByText("Level hiện tại")).toBeVisible();
@@ -273,6 +305,7 @@ function progressSnapshot(userId) {
     orderBy: { id: "asc" },
     select: {
       id: true,
+      vocabulary_id: true,
       status: true,
       review_count: true,
       revision: true,
@@ -284,9 +317,10 @@ function progressSnapshot(userId) {
 }
 
 async function controlledFixtureCount() {
-  const [users, vocabulary] = await Promise.all([
+  const [users, sets, vocabulary] = await Promise.all([
     prisma.uSER.count({ where: { email: { endsWith: `@${domain}` } } }),
+    prisma.vOCABULARY_SET.count({ where: { name: { startsWith: prefix } } }),
     prisma.vOCABULARY.count({ where: { word: { startsWith: prefix } } }),
   ]);
-  return users + vocabulary;
+  return users + sets + vocabulary;
 }

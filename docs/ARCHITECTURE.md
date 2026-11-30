@@ -797,7 +797,7 @@ A mandatory HUMAN UI/UX checkpoint separates frontend service/route/run-state fo
 
 Learning Progress View V1 reuses the same authenticated USER Learning pipeline and existing `LEARNING_PROGRESS` → `VOCABULARY` relations. `GET /api/learning/progress` adds a read-only repository/service/controller route that constrains every summary, count and page query by the session-derived `user_id`.
 
-The backend returns an unfiltered persisted-state summary plus an optionally status-filtered, bounded page from one consistent read snapshot. It uses an explicit minimal Vocabulary/progress selection and deterministic ordering; it performs no progress write and creates no conceptual `NEW` row. Existing `NEEDS_REVIEW` is presentation compatibility only and does not introduce SRS or Words-to-Review architecture.
+The backend reads the summary, optionally status-filtered total and ordered page in one repeatable-read snapshot, with effective statuses evaluated at a single instant. The default covers the learner's full persisted Progress history. The Learning Progress page opts into `scope=library`, which applies the same membership-existence predicate to all three queries. Each Vocabulary ID qualifies through any public Set, including temporarily CEFR-locked Sets, or any private Set owned by the learner. The summary covers all effective statuses within the selected scope. These reads preserve historical Progress and keep Review Center eligibility independent.
 
 The frontend adds `/my/learning-progress` beneath the existing `ProtectedRoute`, `AuthenticatedShell` and `UserRoute`, with a USER-only navigation entry. A HUMAN UI/UX checkpoint must be approved after service/route foundation and before production page implementation. Dashboard, Flashcard Focus Mode and existing Learning event/run-state architecture remain unchanged.
 
@@ -1613,17 +1613,17 @@ the reviewed release candidate. In that revision alone, make the Notification
 controller resolve reminder capability to false for every request. The
 shared predicate then hides reminders from all inbox operations and refresh
 skips reconciliation. Keep legacy projection, stored reminder rows and read
-state and the additive enum.
+state, the additive enum, and both Progress scopes.
 
 Record the reviewed source revision, the controller-only difference, and the
 verified backend deployment ID. In authorized hosted TEST, check both
-client types, retained reminder rows and timestamps,
+Progress scopes, both client types, retained reminder rows and timestamps,
 and legacy projection and read actions before and after switching to the
 rollback backend. The original baseline is outside the supported rollback
-range after reminder writes.
+range after scoped frontend exposure or reminder writes.
 
 Verify independent promotion controls before rollout. Promote the compatible
-backend before the new frontend bundle, then promote the reminder writer
+backend before the new Progress bundle, then promote the reminder writer
 after checking the effective API rewrite and header forwarding. Production
 release still requires hosted old-tab and new-tab checks, old lazy-loaded asset
 availability, rollback rehearsal with retained rows, and the effective

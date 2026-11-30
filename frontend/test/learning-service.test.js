@@ -20,6 +20,22 @@ test("Learning service serializes SRS/NORMAL reads and four-rating commands", as
   ]);
 });
 
+test("Progress sends explicit library scope with pages and status and preserves default requests", async () => {
+  const calls = [];
+  const service = createLearningService(createClient(calls));
+  await service.getLearningProgress({ page: 1, page_size: 1 });
+  await service.getLearningProgress({ page: 2, page_size: 10, status: "NEEDS_REVIEW", scope: "library" });
+  assert.deepEqual(calls, [
+    ["GET", "/api/learning/progress", { params: { page: 1, page_size: 1 } }],
+    ["GET", "/api/learning/progress", { params: { page: 2, page_size: 10, status: "NEEDS_REVIEW", scope: "library" } }],
+  ]);
+  for (const scope of ["", "Library", "history", ["library"], null]) {
+    await assert.rejects(service.getLearningProgress({ scope }), { code: "INVALID_LEARNING_PROGRESS_QUERY" });
+  }
+  await assert.rejects(service.getLearningProgress({ scope: "library", search: "same" }), { code: "INVALID_LEARNING_PROGRESS_QUERY" });
+  assert.equal(calls.length, 2);
+});
+
 test("all four ratings are accepted and old outcome/malformed modes fail before transport", async () => {
   const calls = [];
   const service = createLearningService(createClient(calls));

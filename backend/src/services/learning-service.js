@@ -34,7 +34,7 @@ const EVENT_FIELDS = new Set([
 ]);
 const SET_QUERY_FIELDS = new Set(["mode"]);
 const SET_MODES = new Set(["SRS", "NORMAL"]);
-const PROGRESS_QUERY_FIELDS = new Set(["page", "page_size", "status"]);
+const PROGRESS_QUERY_FIELDS = new Set(["page", "page_size", "status", "scope"]);
 const PROGRESS_STATUSES = new Set(["LEARNING", "LEARNED", "NEEDS_REVIEW"]);
 const DEFAULT_PROGRESS_PAGE_SIZE = 20;
 const MAX_PROGRESS_PAGE_SIZE = 100;
@@ -83,6 +83,7 @@ export function createLearningService({
     async getLearningProgress(userId, input) {
       validateUuid(userId);
       const query = validateProgressQuery(input);
+      const libraryOnly = query.scope === "library";
       const evaluatedAt = captureNow(now);
       const skip = (query.page - 1) * query.page_size;
       const applicationToday = toApplicationDate(evaluatedAt);
@@ -90,12 +91,13 @@ export function createLearningService({
         await learningRepository.withConsistentRead(async (repository, transaction) => {
           const streakRepository = createStreakRepository(transaction);
           const [summaryProgress, filteredTotal, items, totalXp, streakActivityDates] = await Promise.all([
-            repository.listProgressForSummary(userId),
+            repository.listProgressForSummary(userId, libraryOnly),
             query.status
-              ? repository.countProgress(userId, query.status, evaluatedAt)
+              ? repository.countProgress(userId, query.status, evaluatedAt, libraryOnly)
               : Promise.resolve(null),
             repository.listProgress(userId, {
               status: query.status,
+              libraryOnly,
               evaluatedAt,
               skip,
               take: query.page_size,
@@ -961,7 +963,9 @@ function validateProgressQuery(input) {
   if (status !== null && (typeof status !== "string" || !PROGRESS_STATUSES.has(status))) {
     throw validationError();
   }
-  return { page, page_size: pageSize, status };
+  const scope = Object.hasOwn(input, "scope") ? input.scope : null;
+  if (Object.hasOwn(input, "scope") && scope !== "library") throw validationError();
+  return { page, page_size: pageSize, status, scope };
 }
 
 function parsePositiveInteger(value) {
