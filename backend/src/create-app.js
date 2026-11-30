@@ -71,7 +71,7 @@ import { createAdminUserController } from "./controllers/admin-user-controller.j
 import { createTopicService } from "./services/topic-service.js";
 import { createVocabularyService } from "./services/vocabulary-service.js";
 import { createVocabularySetService } from "./services/vocabulary-set-service.js";
-import { createGlobalReviewAuthorizer, createLearningService } from "./services/learning-service.js";
+import { createGlobalReviewAuthorizer, createLearningService, readDueReviewCount } from "./services/learning-service.js";
 import { createQuizService } from "./services/quiz-service.js";
 import { createLearningSessionService, createStreakService } from "./services/learning-session-service.js";
 import {
@@ -332,6 +332,9 @@ export function createApp({ prisma, learningNow, coverStorage, coverImageProcess
     controller: createLearnerNotificationController(createLearnerNotificationService({
       repository: createLearnerNotificationRepository(prisma),
       activatedAt: process.env.NOTIFICATIONS_ACTIVATED_AT,
+      readDueCount: (tx, userId, evaluatedAt) => readDueReviewCount(
+        createLearningRepository(tx), userId, evaluatedAt,
+      ),
     })),
     authenticationMiddleware,
     userAuthorizationMiddleware,

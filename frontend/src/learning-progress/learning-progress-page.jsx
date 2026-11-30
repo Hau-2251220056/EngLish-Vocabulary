@@ -256,7 +256,7 @@ function useProgressSource() {
   useEffect(() => {
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
-    learningService.getLearningProgress({ page: 1, page_size: 1 })
+    learningService.getLearningProgress({ page: 1, page_size: 1, scope: "library" })
       .then((data) => { if (requestIdRef.current === requestId) setState({ data, status: "success" }); })
       .catch(() => { if (requestIdRef.current === requestId) setState({ data: null, status: "error" }); });
     return () => { if (requestIdRef.current === requestId) requestIdRef.current += 1; };

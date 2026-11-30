@@ -61,7 +61,11 @@ test("USER composes four authoritative statistics with independent source recove
   const retrySets = deferredRoutes();
   let setCalls = 0;
   let retryingSets = false;
-  await page.route("**/api/learning/progress**", (route) => progress.handle(route));
+  await page.route("**/api/learning/progress**", (route) => {
+    const { searchParams } = new URL(route.request().url());
+    expect(searchParams.has("scope")).toBe(false);
+    return progress.handle(route);
+  });
   await page.route("**/api/my/vocabulary-sets", async (route) => {
     setCalls += 1;
     if (!retryingSets) {

@@ -31,8 +31,8 @@ function pageQuery(query, allowCursor) {
   return { limit: Number(limit), cursor: query.cursor === undefined ? null : decodeCursor(query.cursor) };
 }
 
-async function readPage(repo, userId, since, { cursor, limit }) {
-  const { items, unread_count } = await repo.page(userId, since, cursor, limit + 1);
+async function readPage(repo, userId, visibility, { cursor, limit }) {
+  const { items, unread_count } = await repo.page(userId, visibility, cursor, limit + 1);
   const has_more = items.length > limit;
   const visible = items.slice(0, limit);
   const last = visible.at(-1);
@@ -49,46 +49,54 @@ function activationDate(raw) {
   return date;
 }
 
-export function createLearnerNotificationService({ repository, now = () => new Date(), activatedAt }) {
+export function createLearnerNotificationService({ repository, readDueCount, now = () => new Date(), activatedAt }) {
   const activation = activationDate(activatedAt);
-  const visibilityStart = (instant) => new Date(instant.getTime() - VISIBILITY_MS);
+  const visibilityAt = (instant, reviewDue) => ({
+    since: new Date(instant.getTime() - VISIBILITY_MS),
+    day: toApplicationDate(instant),
+    reviewDue,
+  });
 
   return {
-    list(userId, query) {
-      return readPage(repository, userId, visibilityStart(now()), pageQuery(query, true));
+    list(userId, query, reviewDue = false) {
+      return readPage(repository, userId, visibilityAt(now(), reviewDue), pageQuery(query, true));
     },
 
-    refresh(userId, query) {
+    async refresh(userId, query, reviewDue = false) {
       const options = pageQuery(query, false);
-      const instant = now();
-      const since = visibilityStart(instant);
-      if (!activation || activation > instant) return readPage(repository, userId, since, options);
-      const eligibleSince = new Date(Math.max(since.getTime(), activation.getTime()));
-      return repository.transact(async (repo) => {
-        const source = await repo.sources(userId, streakQueryStart(eligibleSince), toApplicationDate(instant), instant);
-        await repo.insert(userId, projectNotificationEvents({ ...source, now: instant, eligibleSince }));
-        return readPage(repo, userId, since, options);
+      const requestedAt = now();
+      const requestedVisibility = visibilityAt(requestedAt, reviewDue);
+      if (!activation || activation > requestedAt) return readPage(repository, userId, requestedVisibility, options);
+      const eligibleSince = new Date(Math.max(requestedVisibility.since.getTime(), activation.getTime()));
+      const source = await repository.sources(userId, streakQueryStart(eligibleSince), requestedVisibility.day, requestedAt);
+      await repository.insert(userId, projectNotificationEvents({ ...source, now: requestedAt, eligibleSince }));
+      if (!reviewDue) return readPage(repository, userId, requestedVisibility, options);
+      const visibility = await repository.transact(async (repo, tx) => {
+        await repo.lockRefresh(userId);
+        const instant = now();
+        const lockedVisibility = visibilityAt(instant, reviewDue);
+        const dueCount = await readDueCount(tx, userId, instant);
+        if (!Number.isSafeInteger(dueCount) || dueCount < 0) throw new Error("Invalid review due count.");
+        await repo.reconcileReviewDue(userId, lockedVisibility.day, instant, dueCount);
+        return lockedVisibility;
       });
+      return readPage(repository, userId, visibility, options);
     },
 
-    markOne(userId, id) {
+    async markOne(userId, id, reviewDue = false) {
       if (!UUID.test(id)) throw invalidQuery();
       const instant = now();
-      const since = visibilityStart(instant);
-      return repository.transact(async (repo) => {
-        const item = await repo.markOne(userId, id, since, instant);
-        if (!item) throw new LearnerNotificationError(404, "NOTIFICATION_NOT_FOUND", "Notification not found.");
-        return { ...item, unread_count: await repo.unreadCount(userId, since) };
-      });
+      const visibility = visibilityAt(instant, reviewDue);
+      const item = await repository.markOne(userId, id, visibility, instant);
+      if (!item) throw new LearnerNotificationError(404, "NOTIFICATION_NOT_FOUND", "Notification not found.");
+      return { ...item, unread_count: await repository.unreadCount(userId, visibility) };
     },
 
-    markAll(userId) {
+    async markAll(userId, reviewDue = false) {
       const instant = now();
-      const since = visibilityStart(instant);
-      return repository.transact(async (repo) => {
-        await repo.markAll(userId, since, instant);
-        return { read_at: instant, unread_count: await repo.unreadCount(userId, since) };
-      });
+      const visibility = visibilityAt(instant, reviewDue);
+      await repository.markAll(userId, visibility, instant);
+      return { read_at: instant, unread_count: await repository.unreadCount(userId, visibility) };
     },
   };
 }

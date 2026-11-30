@@ -104,6 +104,20 @@ test("shows unknown activity honestly and keeps Streak failure independent", asy
   await expect(page.getByText("Có hoạt động", { exact: true })).toHaveCount(0);
 });
 
+test("renders zero library counts while preserving due and XP data", async ({ page }) => {
+  await installDueMock(page, () => success(dueSummary(3)));
+  await installProgressMock(page, () => success({
+    ...populatedProgress(),
+    summary: { total_started: 0, learning: 0, learned: 0, needs_review: 0 },
+    pagination: { page: 1, page_size: 1, total_items: 0, total_pages: 0 },
+  }));
+  await page.goto("/my/learning-progress");
+  const summary = page.getByRole("region", { name: "Tóm tắt tiến độ" });
+  await expect(summary.locator(".learning-progress-summary-card")).toHaveCount(4);
+  await expect(summary.locator("strong")).toHaveText(["0", "0", "0", "3"]);
+  await expect(page.getByRole("progressbar", { name: "Tiến độ XP Level 2" })).toHaveAttribute("aria-valuenow", "50");
+});
+
 test("restores focus after keyboard retries for Progress", async ({ page }) => {
   let progressResponse = failedRequest();
   await installProgressMock(page, () => progressResponse);
@@ -214,7 +228,11 @@ test("does not target ADMIN or USER focus-mode shells with shared scrollbar sele
 });
 
 async function installProgressMock(page, handler) {
-  await page.route("**/api/learning/progress**", async (route) => route.fulfill(await handler()));
+  await page.route("**/api/learning/progress**", async (route) => {
+    const { searchParams } = new URL(route.request().url());
+    expect(searchParams.getAll("scope")).toEqual(["library"]);
+    return route.fulfill(await handler());
+  });
 }
 
 async function installStreakMock(page, data, status = 200) {

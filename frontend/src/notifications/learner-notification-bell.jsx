@@ -1,5 +1,7 @@
-import { Bell, BookOpen, Flame, Trophy, X } from "lucide-react";
-import { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { Bell, BookOpen, Flame, RotateCcw, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useNavigate } from "react-router-dom";
+import { learningSessionService } from "../services/learning-session-service.js";
 import { NOTIFICATION_PAGE_SIZE } from "./learner-notification-cache.js";
 import "./learner-notifications.css";
 
@@ -7,16 +9,23 @@ const relativeTime = new Intl.RelativeTimeFormat("vi", { numeric: "auto" });
 const wholeNumber = new Intl.NumberFormat("vi");
 const visual = {
   STREAK_INTERRUPTED: {
-    Icon: Flame, color: "peach", title: "Chuỗi học đã gián đoạn",
-    message: () => "Mỗi lần quay lại đều đáng quý. Hãy học một chút hôm nay để bắt đầu chuỗi mới!",
+    Icon: Flame, color: "gray",
+    title: ({ lost_streak_days } = {}) => Number.isSafeInteger(lost_streak_days) && lost_streak_days > 0
+      ? `Bạn đã mất chuỗi ${wholeNumber.format(lost_streak_days)} ngày`
+      : "Chuỗi học đã gián đoạn",
+    message: () => "Đừng nản lòng! Hãy học một chút hôm nay để bắt đầu chuỗi mới nhé.",
   },
   STREAK_MILESTONE: {
-    Icon: Trophy, color: "yellow", title: "Cột mốc chuỗi học",
+    Icon: Flame, color: "gray", title: "Cột mốc chuỗi học",
     message: ({ days }) => `Bạn đã học ${days} ngày liên tiếp. Tuyệt vời, hãy giữ nhịp nhé!`,
   },
   VOCABULARY_MILESTONE: {
     Icon: BookOpen, color: "sky", title: "Cột mốc từ vựng",
     message: ({ started }) => `Bạn đã bắt đầu học ${wholeNumber.format(started)} từ vựng. Tiếp tục khám phá nhé!`,
+  },
+  REVIEW_DUE: {
+    Icon: RotateCcw, color: "sky", title: "Nhắc nhở ôn tập",
+    message: ({ due_count }) => `Bạn có ${wholeNumber.format(due_count)} từ vựng đến hạn ôn tập hôm nay.`,
   },
 };
 
@@ -29,6 +38,7 @@ function formatRelativeTime(instant) {
 }
 
 export function LearnerNotificationBell({ cache, open, onToggle, onClose }) {
+  const navigate = useNavigate();
   const state = useSyncExternalStore(cache.subscribe, cache.snapshot);
   const id = useId();
   const root = useRef(null);
@@ -36,8 +46,10 @@ export function LearnerNotificationBell({ cache, open, onToggle, onClose }) {
   const close = useRef(null);
   const list = useRef(null);
   const scrollTop = useRef(0);
-  const restoreMoreFocus = useRef(false);
-  const hasMore = Boolean(state.cursor);
+  const listEnd = useRef(null);
+  const reviewAction = useRef(null);
+  const [streakActive, setStreakActive] = useState(false);
+  const hasStreakMilestone = state.items.some(({ type }) => type === "STREAK_MILESTONE");
 
   useEffect(() => { void cache.refresh(); }, [cache]);
   useEffect(() => {
@@ -45,13 +57,30 @@ export function LearnerNotificationBell({ cache, open, onToggle, onClose }) {
       if (list.current) list.current.scrollTop = scrollTop.current;
       close.current?.focus();
     }
+    return () => { reviewAction.current = null; };
   }, [open]);
   useEffect(() => {
-    if (open && !hasMore && restoreMoreFocus.current) {
-      restoreMoreFocus.current = false;
-      list.current?.focus();
-    }
-  }, [open, hasMore]);
+    if (!open || !hasStreakMilestone) return;
+    let current = true;
+    learningSessionService.getCurrentStreak().then(
+      ({ current_streak }) => { if (current) setStreakActive(current_streak > 0); },
+      () => { if (current) setStreakActive(false); },
+    );
+    return () => { current = false; };
+  }, [open, hasStreakMilestone]);
+
+  useEffect(() => {
+    if (!open || !state.cursor || state.loadingMore || state.refreshing || state.moreError) return;
+    let listening = true;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (listening && entry?.isIntersecting && !cache.snapshot().moreError) void cache.loadMore();
+    }, { root: list.current, rootMargin: "0px 0px 48px" });
+    observer.observe(listEnd.current);
+    return () => {
+      listening = false;
+      observer.disconnect();
+    };
+  }, [cache, open, state.cursor, state.loadingMore, state.refreshing, state.moreError]);
 
   useEffect(() => {
     if (!open) return;
@@ -73,12 +102,31 @@ export function LearnerNotificationBell({ cache, open, onToggle, onClose }) {
     };
   }, [open, onClose]);
 
+  async function openReview(item) {
+    if (reviewAction.current) return;
+    const action = {};
+    reviewAction.current = action;
+    const read = item.read_at !== null || await cache.markOne(item.id);
+    if (reviewAction.current !== action) return;
+    reviewAction.current = null;
+    if (read) {
+      onClose();
+      trigger.current?.focus();
+      navigate("/review");
+    } else if (!cache.snapshot().items.some(({ id }) => id === item.id)) {
+      close.current?.focus();
+    }
+  }
+
   const countLabel = state.count === null ? "Thông báo, chưa có dữ liệu số mục chưa đọc" : `Thông báo, ${state.count} chưa đọc`;
   return (
     <div ref={root} className="learner-notification-anchor">
       <button type="button" ref={trigger} className="learner-notification-bell" aria-label={countLabel}
         aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => {
-          if (!open) void cache.refresh();
+          if (!open) {
+            setStreakActive(false);
+            void cache.refresh();
+          }
           onToggle();
         }}>
         <Bell size={21} aria-hidden="true" />
@@ -98,7 +146,8 @@ export function LearnerNotificationBell({ cache, open, onToggle, onClose }) {
               trigger.current?.focus();
             }}><X size={19} aria-hidden="true" /></button>
           </header>
-          <div ref={list} tabIndex={-1} className="learner-notification-list" onScroll={(event) => { scrollTop.current = event.currentTarget.scrollTop; }}>
+          <div ref={list} tabIndex={0} role="region" aria-label="Danh sách thông báo"
+            className="learner-notification-list" onScroll={(event) => { scrollTop.current = event.currentTarget.scrollTop; }}>
             {!state.loaded && !state.refreshError && <div role="status" aria-label="Đang tải thông báo" className="learner-notification-skeleton">
               {Array.from({ length: NOTIFICATION_PAGE_SIZE }, (_, index) => <div key={index} />)}
             </div>}
@@ -117,29 +166,45 @@ export function LearnerNotificationBell({ cache, open, onToggle, onClose }) {
               const unread = item.read_at === null;
               const pending = state.reading.includes(item.id) || state.readingAll;
               const { Icon } = entry;
+              const iconColor = item.type === "STREAK_MILESTONE" && streakActive ? "orange" : entry.color;
+              const reminder = item.type === "REVIEW_DUE";
+              const Row = reminder ? "div" : "button";
+              const rowProps = reminder ? {} : {
+                type: "button",
+                "aria-disabled": !unread || pending,
+                onClick: () => { if (unread && !pending) void cache.markOne(item.id); },
+              };
               return <li key={item.id}>
-                <button type="button" className={`learner-notification-item${unread ? " is-unread" : ""}`}
-                  aria-disabled={!unread || pending} onClick={() => { if (unread && !pending) void cache.markOne(item.id); }}>
-                  <span className={`learner-notification-icon is-${entry.color}`}><Icon size={19} aria-hidden="true" /></span>
+                <Row className={`learner-notification-item${unread ? " is-unread" : ""}${reminder ? " has-review-action" : ""}`} {...rowProps}>
+                  <span className={`learner-notification-icon is-${iconColor}`}><Icon size={20} aria-hidden="true" /></span>
                   <span className="learner-notification-copy">
-                    <span className="learner-notification-title">{entry.title}<span className="sr-only">, {unread ? "chưa đọc" : "đã đọc"}</span></span>
+                    <span className="learner-notification-title">{typeof entry.title === "function" ? entry.title(item.payload ?? {}) : entry.title}<span className="sr-only">, {unread ? "chưa đọc" : "đã đọc"}</span></span>
                     <span>{entry.message(item.payload)}</span>
-                    <time dateTime={item.occurred_at}>{formatRelativeTime(item.occurred_at)}</time>
+                    <span className="learner-notification-item-meta">
+                      <time dateTime={item.occurred_at}>{formatRelativeTime(item.occurred_at)}</time>
+                      {reminder && <button type="button" className="learner-notification-action learner-notification-review-action"
+                        aria-disabled={pending || state.refreshing}
+                        onClick={() => { if (!pending && !state.refreshing) void openReview(item); }}>
+                        Ôn tập ngay →
+                      </button>}
+                    </span>
                   </span>
                   {unread && <span className="learner-notification-dot" aria-hidden="true" />}
-                </button>
+                </Row>
               </li>;
             })}</ul>}
+            {state.cursor && <div ref={listEnd} className="learner-notification-list-end" aria-hidden="true" />}
           </div>
-          {(hasMore || (state.loaded && state.refreshError) || state.moreError || state.readError) && <footer className="learner-notification-panel-footer">
+          {(state.loadingMore || (state.loaded && state.refreshError) || state.moreError || state.readError) && <footer className="learner-notification-panel-footer">
             {state.loaded && state.refreshError && <div><span role="status">Không thể làm mới.</span>{" "}
               <button type="button" className="learner-notification-action" onClick={() => void cache.refresh({ force: true })}>Thử lại</button></div>}
-            {state.moreError && <span role="status">Không thể tải thêm. Bạn có thể thử lại.</span>}
+            {state.loadingMore && <span role="status">Đang tải thêm thông báo…</span>}
+            {state.moreError && <div><span role="status">Không thể tải thêm thông báo.</span>{" "}
+              <button type="button" className="learner-notification-action" disabled={state.refreshing} onClick={() => {
+                list.current?.focus({ preventScroll: true });
+                void cache.loadMore();
+              }}>Thử tải thêm</button></div>}
             {state.readError && <span role="status">Không thể đánh dấu đã đọc. Vui lòng thử lại.</span>}
-            {hasMore && <button type="button" className="learner-notification-action" disabled={state.loadingMore || state.refreshing} onClick={() => {
-              restoreMoreFocus.current = true;
-              void cache.loadMore();
-            }}>{state.loadingMore ? "Đang tải…" : "Xem thêm"}</button>}
           </footer>}
         </section>
       )}

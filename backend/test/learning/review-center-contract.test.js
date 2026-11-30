@@ -5,7 +5,7 @@ import { createLearningController } from "../../src/controllers/learning-control
 import { createAuthenticationMiddleware } from "../../src/middleware/authentication-middleware.js";
 import { createRoleAuthorizationMiddleware } from "../../src/middleware/role-authorization-middleware.js";
 import { createLearningRepository } from "../../src/repositories/learning-repository.js";
-import { createLearningService } from "../../src/services/learning-service.js";
+import { createLearningService, readDueReviewCount } from "../../src/services/learning-service.js";
 import { evaluateProgress } from "../../src/services/srs-scheduler.js";
 
 const USER_ID = "10000000-0000-4000-8000-000000000001";
@@ -121,6 +121,32 @@ test("Review Center global count matches the existing Global Review summary at t
   assert.deepEqual(center.nearest_future_review_at, global.nearest_future_review_at);
 });
 
+test("the notification count matches Review Center across legacy, overdue and exact due-time candidates", async () => {
+  const memberships = [setItem(SET_ALPHA, "Alpha", true), setItem(SET_BETA, "Beta", false)];
+  const candidates = [
+    candidate(VOCABULARY_ONE, { ...futureProgress(), next_review_at: NOW }, memberships),
+    candidate(VOCABULARY_ONE, { ...futureProgress(), next_review_at: NOW }, memberships),
+    candidate(VOCABULARY_TWO, legacyProgress(), memberships),
+    candidate(VOCABULARY_FUTURE, { ...futureProgress(), next_review_at: new Date(+NOW + 1) }, memberships),
+    candidate("overdue", { ...futureProgress(), next_review_at: new Date(+NOW - 1) }, memberships),
+  ];
+  const summary = await serviceWith(candidates).getReviewCenterSummary(USER_ID);
+  let reads = 0;
+  const count = await readDueReviewCount({
+    async listReviewCountCandidates(userId, levels) {
+      reads++;
+      assert.equal(userId, USER_ID);
+      assert.deepEqual(levels, ["A1", "A2", "B1", "B2", "C1"]);
+      return candidates.map(({ vocabulary_id, status, interval_days, next_review_at }) => ({
+        vocabulary_id, status, interval_days, next_review_at,
+      }));
+    },
+  }, USER_ID, NOW);
+  assert.equal(reads, 1);
+  assert.equal(count, 3);
+  assert.equal(count, summary.due_count);
+});
+
 test("Review Center repository reads persisted progress and filters every Set membership by access", async () => {
   let query;
   const prisma = {
@@ -153,6 +179,18 @@ test("Review Center repository reads persisted progress and filters every Set me
   assert.equal(query.select.vocabulary.select.vocabulary_items.select.vocabulary_set.select.is_public, true);
   assert.equal(Object.hasOwn(query.select.vocabulary.select.vocabulary_items.select.vocabulary_set.select, "owner_id"), false);
   assert.equal(Object.hasOwn(prisma, "$transaction"), false);
+  const centerWhere = query.where;
+  await repository.listReviewCountCandidates(USER_ID, ["A1", "A2"]);
+  assert.deepEqual(query.where.OR[1].vocabulary, centerWhere.vocabulary);
+  assert.deepEqual(query.where.OR[1].user, {
+    cefr_learning_path_state: { is: { highest_unlocked_level: "A2" } },
+  });
+  assert.deepEqual(query.where.OR[0].user.OR[1], { cefr_learning_path_state: { is: null } });
+  assert.deepEqual(query.where.OR[0].vocabulary.vocabulary_items.some.vocabulary_set.OR[0], {
+    is_public: true, cefr_level: { in: ["A1"] },
+  });
+  assert.ok(query.where.OR.every((branch) => branch.user_id === USER_ID));
+  assert.deepEqual(query.select, { vocabulary_id: true, status: true, interval_days: true, next_review_at: true });
 });
 
 test("Review Center controller derives identity and preserves safe success/error conventions", async () => {

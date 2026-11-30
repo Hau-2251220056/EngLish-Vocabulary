@@ -1176,11 +1176,11 @@ Speaking restores only position/lifecycle in a non-listening state. Transcript, 
 
 Learning Progress View V1 adds `/my/learning-progress` under the existing authenticated App Layout and `UserRoute`, plus a USER-only **Tiến độ học** navigation destination. Guest and ADMIN cannot use the route. This is a read-only view over the completed per-USER/per-Vocabulary progress engine, not Dashboard or a standalone Vocabulary catalog.
 
-The page presents persisted counts for total started, Learning and Learned, plus **Đến hạn ôn hôm nay** from the same backend-authoritative, unique global SRS `due_count` used by Review Center. This fourth card measures due scheduling rather than a mutually exclusive Progress status; eligible Learning words can contribute, and the compatibility-only Needs Review status remains unchanged in backend Progress data. The card distinguishes loading, confirmed zero and independent request failure with retry. Conceptual New is excluded from the persisted Progress counts, and the UI must not present total started as total available Vocabulary or calculate a global completion percentage.
+The page requests `scope=library` for the **Từ đã học**, **Đang học** and **Đã thuộc** cards. Counts include persisted Progress for Vocabulary in at least one public Set, including temporarily CEFR-locked public Sets, or an owned private Set. Vocabulary without a qualifying membership drops out of the counts while its historical Progress remains stored. The same Vocabulary ID returns to the counts when it gains a qualifying membership.
 
-The server-paginated current-state list displays only word, optional phonetic, textual status, review count and last-reviewed time. A status control supports All, Learning, Learned and Needs Review; changing it returns to page 1. Search, client sorting, charts, review actions, recommendations, Topic/Set progress and gamification are deferred.
+**Đến hạn ôn hôm nay** uses the backend-authoritative, unique global SRS `due_count` from Review Center and distinguishes loading, confirmed zero and independent request failure with retry. The API keeps effective Needs Review as a separate status included in total started, with no separate card. Conceptual New is excluded from the persisted counts.
 
-Required states are accessible loading without premature empty rendering, first-use empty, filtered-empty, safe error with retry, success and pending pagination/filter feedback. Pagination exposes current-page context, disables unavailable or pending actions and prevents stale responses from replacing the latest selection.
+The page displays summary cards, seven-day activity and the learning overview. Progress pagination and status filtering remain supported by the API, with consistent library scope across the summary and results. The current page has no word list, search, pagination or status controls. A successful empty library result displays zero for the three scoped counters and keeps Review Center, XP and Streak data independent.
 
 The final page must preserve semantic headings/labels, textual status independent of color, native keyboard controls, visible focus, appropriate live regions, reduced motion, mobile touch targets and no horizontal overflow across existing breakpoints. A dedicated HUMAN UI/UX Design Checkpoint is mandatory before production page implementation; this active contract intentionally does not prescribe pixel-level styling.
 
@@ -1780,25 +1780,32 @@ The 44 px control has an accessible count and red upper-right badge. Hide the
 badge for zero or unknown, distinguish unknown in the accessible name, and
 display 99+ for higher counts. The non-modal panel anchors below the bell at
 approximately 392 px desktop and spans the mobile header with safe insets.
-The panel fits its content up to the viewport height constraint. Only the list
-scrolls when additional items exceed that space. The heading, unread count,
+The list fits short content and has a 320 px maximum height, with less space
+on short viewports. Only the list scrolls. The heading, unread count,
 mark-all and close controls remain
 visible. Toggle by bell, close by Escape, outside pointer or close button.
 Escape and close restore trigger focus. Opening another header overlay closes
 the panel. The close button shows an X without a border or background in its
 normal state (HD-57). Its 44 px target and visible keyboard focus are preserved.
 
-Rows display full Vietnamese copy and relative time with semantic icons:
-orange flame for interruption, yellow trophy for a streak milestone and
-sky-blue book for a vocabulary milestone. Unread rows have a light sky
+Rows display full Vietnamese copy and relative time with standalone icons.
+An interruption uses a gray flame and shows **Bạn đã mất chuỗi {n} ngày**
+when its payload contains a valid historical length. Older or unavailable
+payloads use **Chuỗi học đã gián đoạn**. A streak milestone uses an orange
+flame for an active server-evaluated streak and a gray flame otherwise.
+Vocabulary milestones use a blue book. Unread rows have a light sky
 surface, semibold title and blue dot with accessible unread state.
-Opening the panel never marks items read. Selecting an unread item marks only
-that row and does not navigate. Read rows do not issue another mutation.
+Opening the panel never marks items read. Selecting an unread milestone or
+interruption marks only that row. The review CTA marks an unread reminder
+before opening `/review`. Read rows do not issue another mutation.
 Mark-all covers unloaded pages and is disabled when the unread count is zero.
 
-The panel loads three rows at a time (HD-56). **Xem thêm** appends the next three without
-discarding previous rows or resetting the list scroll. It disappears at end
-of list. Initial loading uses skeletons with unknown count. Empty copy is
+The panel loads three rows at a time (HD-56). Near the end of the list, the
+next cursor page is appended while the header stays fixed. An underfilled
+list also loads the next page. The native scrollbar uses a subtle blue
+thumb, and row insets balance with or without a visible scrollbar.
+The due-reminder CTA sits opposite its timestamp and can wrap on narrow
+screens. Initial loading uses skeletons with unknown count. Empty copy is
 **Chưa có thông báo.** and **Các thông báo mới sẽ xuất hiện tại đây.**
 Initial failure offers **Thử lại**. Background, pagination and read errors
 preserve existing rows and counts with scoped recovery controls. Pending

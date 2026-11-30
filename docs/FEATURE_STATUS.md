@@ -3171,3 +3171,48 @@ HUMAN authorized two local commits for the AI V1 changes and the agent skill
 metadata. Push, merge and deployment require separate authorization.
 Production activation remains subject to the
 [privacy and activation gates](plans/AI_INTEGRATION_V1_PLAN.md#privacy-and-activation-gates).
+
+## Prompts 355–360-R1 — Review Due Notification and Learning Progress library scope
+
+- **Review Due Notification.** HUMAN accepted the UI. Prompt 357 applied the
+  additive enum migration on guarded TEST. Prompts 357-R2 and 357-R4 verified
+  the recovered refresh concurrency and an authenticated browser flow through
+  the Review CTA. Prompts 358–358-R2 verified the final compact inbox with
+  mocked Chromium and HUMAN visual acceptance. Hosted Vercel's effective
+  refresh deadline remains **INCONCLUSIVE**.
+- **Learning Progress library scope.** HUMAN accepted the change and retained
+  the existing four-card UI. Prompt 359-R2 recorded 70/70 focused offline and
+  mocked tests. Prompt 359-R3 verified the deletion and reattachment lifecycle,
+  default API compatibility, account isolation and indexed query plans on
+  guarded PostgreSQL TEST. Production-scale and cold-cache performance,
+  populated XP/Streak/reward history preservation, and the reported six-word
+  Production discrepancy remain unverified. The hidden `needs_review` bucket
+  presentation and TEST fixture cleanup remain **DEFERRED**.
+- **Dev integration pending.** Prompt 360-R1 corrects the stale XP/Progress
+  assertion and real-stack fixture, and registers focused backend coverage.
+  The registered suites passed 32/32 offline. Playwright discovered all five
+  tests in the corrected browser spec. Execution remains pending guarded CI.
+- **Production release BLOCKED.** Apply the enum migration before backend
+  reminder writes and make the scoped endpoint available before serving the
+  new Progress bundle. Older tabs may count reminders they cannot render, and
+  the baseline backend rejects `scope=library`. Ordering alone leaves
+  already-open tabs and partial rollback exposed. Compatibility and hosted
+  verification require separate authorization. AI Production activation
+  remains **BLOCKED**, and AI Set Generator remains **DEFERRED**.
+
+## Prompt 360-R3 — Notification client compatibility
+
+The Notification API opts in per request to `REVIEW_DUE`. Legacy clients
+keep legacy projection and exclude reminders from inbox pages, counts and
+read mutations. Capable clients retain the accepted reminder lifecycle.
+Learning Progress library scope retains its strict opt-in contract.
+
+Production release remains **BLOCKED**. Guarded CI, including the corrected
+real-stack Progress spec, is pending. Independent Vercel promotions, effective
+API rewrite and header forwarding, actual hosted old-tab and new-tab behavior,
+old lazy-loaded assets, a verified compatible rollback artifact, hosted
+rollback with retained reminders, and effective deadlines under cold, warm
+and overlapping refreshes remain unverified. Production enum migration and
+verification that both AI flags are off require separate authorization. The
+baseline backend is unsafe after scoped frontend exposure or reminder writes.
+AI Production activation remains **BLOCKED**.

@@ -797,7 +797,7 @@ A mandatory HUMAN UI/UX checkpoint separates frontend service/route/run-state fo
 
 Learning Progress View V1 reuses the same authenticated USER Learning pipeline and existing `LEARNING_PROGRESS` → `VOCABULARY` relations. `GET /api/learning/progress` adds a read-only repository/service/controller route that constrains every summary, count and page query by the session-derived `user_id`.
 
-The backend returns an unfiltered persisted-state summary plus an optionally status-filtered, bounded page from one consistent read snapshot. It uses an explicit minimal Vocabulary/progress selection and deterministic ordering; it performs no progress write and creates no conceptual `NEW` row. Existing `NEEDS_REVIEW` is presentation compatibility only and does not introduce SRS or Words-to-Review architecture.
+The backend reads the summary, optionally status-filtered total and ordered page in one repeatable-read snapshot, with effective statuses evaluated at a single instant. The default covers the learner's full persisted Progress history. The Learning Progress page opts into `scope=library`, which applies the same membership-existence predicate to all three queries. Each Vocabulary ID qualifies through any public Set, including temporarily CEFR-locked Sets, or any private Set owned by the learner. The summary covers all effective statuses within the selected scope. These reads preserve historical Progress and keep Review Center eligibility independent.
 
 The frontend adds `/my/learning-progress` beneath the existing `ProtectedRoute`, `AuthenticatedShell` and `UserRoute`, with a USER-only navigation entry. A HUMAN UI/UX checkpoint must be approved after service/route foundation and before production page implementation. Dashboard, Flashcard Focus Mode and existing Learning event/run-state architecture remain unchanged.
 
@@ -1560,10 +1560,10 @@ The additive V2 migration extends pass items with the first-credit tuple, relaxe
 ## Learner in-app notifications V1
 
 The USER shell loads the inbox via the existing same-origin API proxy. The
-backend projects three event types on refresh from committed `STREAK_DAY`
-and `LEARNING_PROGRESS` rows. Notification writes use a separate transaction
-and never participate in learning completion transactions. No scheduled job or
-external service is involved. Set `NOTIFICATIONS_ACTIVATED_AT` once to the
+backend projects legacy streak and vocabulary events from committed
+`STREAK_DAY` and `LEARNING_PROGRESS` rows and reconciles a daily SRS
+reminder. Notification writes stay outside learning transactions. No scheduled
+job or external service is involved. Set `NOTIFICATIONS_ACTIVATED_AT` once to the
 approved UTC rollout instant (ISO 8601 with `Z`). Missing, invalid or future
 activation disables event generation while the inbox remains readable after
 migration. Keep the instant fixed across deploys. The guarded local TEST cutoff
@@ -1577,24 +1577,58 @@ timestamp at 3/7/14/30 days. Vocabulary milestones use existing `total_started`
 semantics at 25/50/100/250/500/1000 distinct Progress identities. HD-50 excludes
 every CEFR notification. Neither entitlement nor the learning path changes.
 
-One notification refresh uses one user-scoped source statement (90-day window
-plus 30 warm-up days for streaks and up to the first 1,000 ranked Progress rows),
-zero or one batch insert, and one page/count query. A user's Progress set may
-still require a sort for the timestamp order. Ordinary list uses one page/count
-query, after normal authentication. Mark-one uses a scoped update, row read and
-count; mark-all uses a scoped update and count. Transaction acquisition and
-execution are bounded at 2 and 5 seconds. Prompt 320-R2 verified representative
-plans and concurrent refresh on guarded TEST. Hosted Production performance
-remains untested.
+Refresh first reads legacy event sources and inserts any new legacy rows
+idempotently outside the reminder transaction. The source query examines the
+90-day window, 30 streak warm-up days, a contiguous qualified prefix when
+needed, and up to the first 1,000 ranked Progress rows.
+
+For requests with `X-ELVocab-Review-Due: 1`, a short read-committed
+transaction takes a per-learner advisory lock, then
+captures the evaluation instant and Vietnam day. It reads count candidates in
+one statement using Review Center's Set eligibility and applies the same SRS
+evaluator. It inserts a new daily row or updates only its payload. A failed
+candidate read aborts reconciliation, leaving the existing reminder intact.
+Legacy rows already inserted remain committed and are safe to retry. The
+transaction has a 2-second acquisition bound and a 5-second execution bound.
+Refresh reads the first page and unread count after commit. List and read
+mutations use the same visibility predicate, including the opt-in,
+current-day and unresolved checks for reminders. Legacy refresh stops after
+legacy projection and reads its filtered first page. The client sends the
+capability on all inbox operations, including every cursor request.
 
 The shell keeps one in-memory cache per authenticated session, fresh for 60
 seconds. Entering the learner header and opening stale content can trigger
 refresh without polling. Successful non-replayed learning-session completion
-invalidates the cache through a client-side signal only. A refresh revalidates
-three-item pages through the prior tail, with a 32-page bound, and replaces the
+and accepted non-replayed SRS ratings invalidate the cache through a
+client-side signal. The next relevant refresh also checks the application day.
+A refresh revalidates three-item pages through the prior tail, with a
+32-page bound, and replaces the
 list only after success. Operations serialize so stale responses cannot
 overwrite a newer count within one session. Logout or account switch resets the
 cache and aborts its pending operations.
+
+Apply the additive `REVIEW_DUE` enum migration before deploying a backend
+that writes it. First prepare and verify a compatible rollback revision from
+the reviewed release candidate. In that revision alone, make the Notification
+controller resolve reminder capability to false for every request. The
+shared predicate then hides reminders from all inbox operations and refresh
+skips reconciliation. Keep legacy projection, stored reminder rows and read
+state, the additive enum, and both Progress scopes.
+
+Record the reviewed source revision, the controller-only difference, and the
+verified backend deployment ID. In authorized hosted TEST, check both
+Progress scopes, both client types, retained reminder rows and timestamps,
+and legacy projection and read actions before and after switching to the
+rollback backend. The original baseline is outside the supported rollback
+range after scoped frontend exposure or reminder writes.
+
+Verify independent promotion controls before rollout. Promote the compatible
+backend before the new Progress bundle, then promote the reminder writer
+after checking the effective API rewrite and header forwarding. Production
+release still requires hosted old-tab and new-tab checks, old lazy-loaded asset
+availability, rollback rehearsal with retained rows, and the effective
+refresh deadline on cold, warm and overlapping requests. Verify both AI
+flags are off. Production AI activation remains blocked.
 
 ### AI Integration V1 extension
 

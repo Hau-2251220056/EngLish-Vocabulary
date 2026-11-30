@@ -20,17 +20,21 @@ export function streakQueryStart(visibleSince) {
   return addDays(toApplicationDate(visibleSince), -30);
 }
 
-export function projectNotificationEvents({ days, progressDates, now, eligibleSince }) {
+export function projectNotificationEvents({ days, priorRunLength, progressDates, now, eligibleSince }) {
   const events = [];
   let lastDay;
   let runLength = 0;
+  let runPrefix = 0;
   const today = toApplicationDate(now);
+  const firstQueryDay = streakQueryStart(eligibleSince);
   const available = (date) => date >= eligibleSince && date <= now;
 
   function interruption(day) {
     const occurredAt = vietnamMidnight(addDays(day, 2));
+    const lostDays = runPrefix === null ? null : runPrefix + runLength;
     if (available(occurredAt)) events.push({
-      type: "STREAK_INTERRUPTED", event_key: day, occurred_at: occurredAt, payload: {},
+      type: "STREAK_INTERRUPTED", event_key: day, occurred_at: occurredAt,
+      payload: Number.isSafeInteger(lostDays) && lostDays > 0 ? { lost_streak_days: lostDays } : {},
     });
   }
 
@@ -38,6 +42,11 @@ export function projectNotificationEvents({ days, progressDates, now, eligibleSi
     if (day > today || day === lastDay) continue;
     if (lastDay !== previousApplicationDate(day)) {
       if (lastDay) interruption(lastDay);
+      // Only the first run can extend before the queried dates.
+      runPrefix = 0;
+      if (!lastDay && day <= firstQueryDay) {
+        runPrefix = day === firstQueryDay && Number.isSafeInteger(priorRunLength) && priorRunLength >= 0 ? priorRunLength : null;
+      }
       runLength = 0;
     }
     runLength += 1;

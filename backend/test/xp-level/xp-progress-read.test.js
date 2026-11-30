@@ -85,7 +85,7 @@ test("Progress projects authoritative XP inside the same consistent read without
     ["withConsistentRead"],
     ["createStreakRepository", "progress-transaction"],
     ["listProgressForSummary", USER_ID],
-    ["listProgress", USER_ID, { status: null, evaluatedAt: NOW, skip: 0, take: 20 }],
+    ["listProgress", USER_ID, { status: null, libraryOnly: false, evaluatedAt: NOW, skip: 0, take: 20 }],
     ["readUserTotalXp", USER_ID],
     ["listActivityDatesThrough", USER_ID, "2026-10-17"],
   ]);
