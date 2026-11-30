@@ -174,14 +174,7 @@ export function createLearningRepository(prisma) {
     listReviewCenterCandidates(userId, unlockedLevels) {
       const accessibleSetWhere = accessibleReviewSetWhere(userId, unlockedLevels);
       return prisma.lEARNING_PROGRESS.findMany({
-        where: {
-          user_id: userId,
-          vocabulary: {
-            vocabulary_items: {
-              some: { vocabulary_set: accessibleSetWhere },
-            },
-          },
-        },
+        where: reachableReviewProgressWhere(userId, accessibleSetWhere),
         orderBy: [{ vocabulary_id: "asc" }],
         select: {
           ...progressSelect(),
@@ -200,6 +193,24 @@ export function createLearningRepository(prisma) {
             },
           },
         },
+      });
+    },
+
+    listReviewCountCandidates(userId, orderedLevels) {
+      // Select reachability and the learner's current CEFR state in one snapshot.
+      const byPath = orderedLevels.map((highest, index) => {
+        const path = { cefr_learning_path_state: { is: { highest_unlocked_level: highest } } };
+        const user = index === 0
+          ? { OR: [path, { cefr_learning_path_state: { is: null } }] }
+          : path;
+        return {
+          user,
+          ...reachableReviewProgressWhere(userId, accessibleReviewSetWhere(userId, orderedLevels.slice(0, index + 1))),
+        };
+      });
+      return prisma.lEARNING_PROGRESS.findMany({
+        where: { OR: byPath },
+        select: { vocabulary_id: true, status: true, interval_days: true, next_review_at: true },
       });
     },
 
@@ -310,6 +321,13 @@ function accessibleReviewSetWhere(userId, unlockedLevels) {
       { is_public: true, cefr_level: { in: unlockedLevels } },
       { is_public: false, owner_id: userId },
     ],
+  };
+}
+
+function reachableReviewProgressWhere(userId, accessibleSetWhere) {
+  return {
+    user_id: userId,
+    vocabulary: { vocabulary_items: { some: { vocabulary_set: accessibleSetWhere } } },
   };
 }
 

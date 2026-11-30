@@ -2032,17 +2032,31 @@ Ephemeral PostgreSQL run [`43402432992`](https://github.com/Hau-2251220056/EngLi
 
 One inbox row per `(user_id, type, event_key)`, with UUID primary key, USER
 foreign key (cascade on account deletion), JSON object payload, occurrence and
-creation timestamps, and nullable read timestamp. The enum is limited to
-`STREAK_INTERRUPTED`, `STREAK_MILESTONE`, and `VOCABULARY_MILESTONE`, with
-respective payloads `{}`, `{ days }`, and `{ started }`. The inbox index is
+creation timestamps, and nullable read timestamp. The enum contains
+`STREAK_INTERRUPTED`, `STREAK_MILESTONE`, `VOCABULARY_MILESTONE`, and
+`REVIEW_DUE`. The legacy payloads are `{ lost_streak_days }` (or `{}` for
+historical rows or unavailable lengths), `{ days }`, and `{ started }`.
+The inbox index is
 `(user_id, occurred_at DESC, id DESC)`. The SQL migration maintains the partial
 unread index on `(user_id, occurred_at DESC)` and check constraints.
 
-The additive migration is explicitly transactional. It enables RLS without a
+The original inbox migration is explicitly transactional. It enables RLS without a
 public policy and revokes direct PUBLIC, anon and authenticated privileges where
 those roles exist. Confirm the existing Prisma runtime role can operate on the
 table before enabling the feature in TEST. The migration updates no existing
 application rows.
+
+`20261129000000_add_review_due_notification` only adds `REVIEW_DUE` to the
+existing enum. It was applied on guarded TEST in Prompt 357. Apply it before
+deploying backend code that writes this value, and retain the enum value on
+code rollback. Learning Progress library scope needs no migration.
+
+`REVIEW_DUE` reuses the existing unique key with an `Asia/Ho_Chi_Minh`
+`YYYY-MM-DD` event key. A visible row stores a positive `due_count`.
+Resolution sets `resolved: true` in the payload, and a positive count later
+that day replaces the payload to restore visibility. These updates preserve
+the row ID, occurrence timestamp, creation timestamp and read timestamp.
+Resolved and prior-day rows remain stored.
 
 Prompt 320 authorized execution on Supabase TEST only. Read-only preflight
 confirmed 16 successful migrations, with Google Authentication applied and

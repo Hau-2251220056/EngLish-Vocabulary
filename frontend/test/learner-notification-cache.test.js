@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createLearnerNotificationCache, NOTIFICATION_STALE_MS } from "../src/notifications/learner-notification-cache.js";
+import { httpClient } from "../src/services/http-client.js";
 
 const row = (id) => ({ id: String(id).padStart(3, "0"), occurred_at: "2026-11-27T00:00:00Z", read_at: null });
 const page = (ids, cursor, count = 99) => ({ items: ids.map(row), next_cursor: cursor, has_more: !!cursor, unread_count: count });
@@ -108,4 +109,78 @@ test("session reset aborts in-flight work and never sends queued mutations", asy
   assert.equal(mutations, 0);
   assert.deepEqual(cache.snapshot().items, []);
   assert.equal(cache.snapshot().count, null);
+});
+
+test("Vietnam day rollover refreshes even inside the TTL", async () => {
+  let now = Date.parse("2026-11-27T16:59:59.999Z");
+  let calls = 0;
+  const cache = createLearnerNotificationCache({ refresh: async () => page([++calls], null, 1) }, () => now);
+  await cache.refresh();
+  await cache.refresh();
+  assert.equal(calls, 1);
+  now++;
+  await cache.refresh();
+  assert.equal(calls, 2);
+  assert.deepEqual(cache.snapshot().items.map(({ id }) => id), [row(2).id]);
+});
+
+test("an open after SRS invalidation follows a pending older refresh", async () => {
+  let complete;
+  let calls = 0;
+  const cache = createLearnerNotificationCache({
+    refresh: () => {
+      if (++calls === 1) return new Promise((resolve) => { complete = resolve; });
+      return Promise.resolve(page([], null, 0));
+    },
+  });
+  const first = cache.refresh();
+  await Promise.resolve();
+  cache.invalidate();
+  const second = cache.refresh();
+  complete(page([1], null, 1));
+  await Promise.all([first, second]);
+  assert.equal(calls, 2);
+  assert.deepEqual(cache.snapshot().items, []);
+  assert.equal(cache.snapshot().count, 0);
+});
+
+test("a stale reminder read revalidates and does not report success", async () => {
+  const reminder = { ...row(1), type: "REVIEW_DUE" };
+  let calls = 0;
+  const cache = createLearnerNotificationCache({
+    refresh: async () => ++calls === 1 ? { ...page([], null, 1), items: [reminder] } : page([], null, 0),
+    markOne: async () => { throw Object.assign(new Error("Not found"), { response: { status: 404 } }); },
+  });
+  await cache.refresh();
+  assert.equal(await cache.markOne(reminder.id), false);
+  assert.equal(calls, 2);
+  assert.equal(cache.snapshot().readError, false);
+  assert.deepEqual(cache.snapshot().items, []);
+  assert.equal(cache.snapshot().count, 0);
+});
+
+test("only accepted non-replayed SRS ratings and existing terminal actions invalidate the inbox", async (t) => {
+  t.mock.method(globalThis, "fetch", () => assert.fail("Expected in-memory Axios adapter"));
+  const previousWindow = globalThis.window;
+  globalThis.window = new EventTarget();
+  try {
+    let invalidations = 0;
+    window.addEventListener("elvocab:learner-notifications-stale", () => invalidations++);
+    const respond = (url, data, method = "post") => httpClient.request({
+      method, url, adapter: async (config) => ({ config, status: 200, data: { data } }),
+    });
+    const reward = { replayed: false };
+    await respond("/api/learning/events", { reward, session: { state: "ACTIVE" } });
+    await respond("/api/learning/events", { reward });
+    await respond("/api/learning/events", { reward, session: { state: "COMPLETED" } });
+    await respond("/api/learning/events", { reward: { replayed: true }, session: { state: "COMPLETED" } });
+    await respond("/api/learning/events", {});
+    await respond("/api/learning/events", { reward }, "get");
+    await respond("/api/quiz/answers", { reward, session: { state: "COMPLETED" } });
+    await respond("/api/learning-sessions/id/complete", { session: { state: "COMPLETED" }, replayed: false });
+    assert.equal(invalidations, 5);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
 });

@@ -2162,6 +2162,13 @@ All endpoints below are under `/api/users/me/notifications`, return the usual
 `same-origin` when present. The intended browser accesses them through the
 same-origin frontend proxy without cross-origin CORS.
 
+Send `X-ELVocab-Review-Due: 1` on each inbox request to opt in to
+`REVIEW_DUE`. Only a single value of `1` opts in. Missing, unsupported,
+malformed or repeated values use the legacy inbox. Use the same capability
+on the first page and subsequent cursor requests. This header declares
+rendering support. Authentication, ownership and the existing mutation
+origin check still apply.
+
 - `POST /refresh?limit=3` derives eligible notifications idempotently from
   committed learning data and returns the first page.
 - `GET /?cursor=…&limit=3` reads a page without generating events. Omit cursor
@@ -2171,7 +2178,7 @@ same-origin frontend proxy without cross-origin CORS.
   `unread_count`. The opaque cursor is based on descending
   `(occurred_at, id)`. Unread count covers all visible pages.
 - `PATCH /:id/read` returns `id`, persisted `read_at` and `unread_count`.
-  An already-read item preserves its original timestamp. Missing, expired
+  An already-read item preserves its original timestamp. Missing, non-visible
   and other-user IDs return the same 404.
 - `POST /read-all` marks all visible unread items for the caller, including
   items on unloaded pages, and returns `read_at` and `unread_count`.
@@ -2180,7 +2187,28 @@ same-origin frontend proxy without cross-origin CORS.
 
 Malformed cursors, invalid limits and malformed UUIDs return 400. Request
 bodies are unused. The notification type and payload are assigned by the backend.
-The 90-day window is evaluated server-side for every operation.
+New `STREAK_INTERRUPTED` rows include `payload.lost_streak_days` as a positive
+integer when the previous run's length is known from consecutive qualified
+activity dates. Historical rows and interruptions with an unavailable length
+may have an empty payload. Refresh deduplication preserves stored payloads.
+
+`REVIEW_DUE` uses the existing item and response envelope. Its visible
+payload is `{ "due_count": <positive integer> }`, counting distinct
+vocabulary eligible in Review Center. Refresh reconciles one reminder per
+learner per `Asia/Ho_Chi_Minh` date. A positive count creates an unread
+reminder or updates the day's existing count. Zero resolves it. A later
+positive count on the same day restores visibility with the same ID,
+original timestamps and read state. A positive count on a new day produces
+a new unread reminder. Eligibility errors leave the existing reminder intact.
+
+Every operation uses the server-side 90-day window. For `REVIEW_DUE`, the
+first page, subsequent pages, unread count and both read mutations also
+require client opt-in, today's event key and an unresolved payload. Legacy
+requests exclude reminders before counting and pagination. Legacy refresh
+still projects legacy events and skips reminder reconciliation. Legacy
+mark-all leaves reminders untouched, and legacy mark-one on a hidden reminder
+returns `404 NOTIFICATION_NOT_FOUND`. Resolved and prior-day reminders remain
+stored.
 With missing, invalid or future activation, refresh reads the first page
 without projecting events. An error in refresh affects only the Notification
 request.

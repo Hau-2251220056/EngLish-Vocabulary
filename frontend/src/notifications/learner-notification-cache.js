@@ -1,6 +1,7 @@
 export const NOTIFICATION_STALE_MS = 60_000;
 export const NOTIFICATION_PAGE_SIZE = 3;
 const MAX_REFRESH_PAGES = 32;
+const applicationDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
 
 function mergeItems(first, next) {
   const byId = new Map(first.map((item) => [item.id, item]));
@@ -34,6 +35,7 @@ export function createLearnerNotificationCache(api, clock = Date.now) {
   let lifetime = new AbortController();
   let queue = Promise.resolve();
   let refreshedAt = -Infinity;
+  let refreshedDay = null;
   let invalidation = 0;
   const listeners = new Set();
   function update(changes) {
@@ -47,10 +49,19 @@ export function createLearnerNotificationCache(api, clock = Date.now) {
     return queue;
   }
   function refresh({ force = false } = {}) {
-    if (state.refreshing || (!force && clock() - refreshedAt < NOTIFICATION_STALE_MS)) return queue;
+    if (state.refreshing) {
+      const { signal } = lifetime;
+      return queue.then(() => {
+        // A caller returning from learning may arrive while an older refresh is in flight.
+        if (!signal.aborted && !state.refreshError) return refresh();
+      });
+    }
+    const day = applicationDate.format(clock());
+    if (!force && refreshedDay === day && clock() - refreshedAt < NOTIFICATION_STALE_MS) return queue;
     update({ refreshing: true, refreshError: false });
     return enqueue(async (signal) => {
       const version = invalidation;
+      const startedDay = applicationDate.format(clock());
       const previousTail = state.items.at(-1);
       try {
         let page = checkedPage(await api.refresh(signal));
@@ -67,6 +78,7 @@ export function createLearnerNotificationCache(api, clock = Date.now) {
         }
         update({ items, count: page.unread_count, cursor: page.next_cursor, loaded: true, moreError: false });
         refreshedAt = version === invalidation ? clock() : -Infinity;
+        refreshedDay = startedDay;
       } catch {
         if (!signal.aborted) update({ refreshError: true });
       } finally {
@@ -90,19 +102,31 @@ export function createLearnerNotificationCache(api, clock = Date.now) {
     });
   }
   function markOne(id) {
-    if (state.readingAll || state.reading.includes(id) || !state.items.some((item) => item.id === id && !item.read_at)) return queue;
+    const item = state.items.find((entry) => entry.id === id);
+    if (state.readingAll || state.reading.includes(id) || !item || item.read_at) return Promise.resolve(false);
+    let staleReminder = false;
     update({ reading: [...state.reading, id], readError: false });
     return enqueue(async (signal) => {
       try {
-        if (state.items.some((item) => item.id === id && item.read_at)) return;
+        const current = state.items.find((entry) => entry.id === id);
+        if (!current) return false;
+        if (current.read_at) return true;
         const result = await api.markOne(id, signal);
-        if (signal.aborted) return;
+        if (signal.aborted) return false;
         update({ count: result.unread_count, items: state.items.map((item) => item.id === id ? { ...item, read_at: result.read_at } : item) });
-      } catch {
-        if (!signal.aborted) update({ readError: true });
+        return true;
+      } catch (error) {
+        if (!signal.aborted) {
+          staleReminder = item.type === "REVIEW_DUE" && error?.response?.status === 404;
+          if (!staleReminder) update({ readError: true });
+        }
+        return false;
       } finally {
         if (!signal.aborted) update({ reading: state.reading.filter((key) => key !== id) });
       }
+    }).then(async (success) => {
+      if (staleReminder) await refresh({ force: true });
+      return success === true;
     });
   }
   function markAll() {
@@ -130,6 +154,7 @@ export function createLearnerNotificationCache(api, clock = Date.now) {
       lifetime = new AbortController();
       queue = Promise.resolve();
       refreshedAt = -Infinity;
+      refreshedDay = null;
       update(initial);
     },
     refresh, loadMore, markOne, markAll,

@@ -48,6 +48,13 @@ export class LearningServiceError extends Error {
   }
 }
 
+export async function readDueReviewCount(repository, userId, evaluatedAt) {
+  const candidates = await repository.listReviewCountCandidates(userId, CEFR_LEVELS);
+  return new Set(candidates
+    .filter((candidate) => evaluateProgress(candidate, evaluatedAt).is_eligible)
+    .map(({ vocabulary_id }) => vocabulary_id)).size;
+}
+
 export function createLearningService({
   learningRepository,
   createSessionRepository,

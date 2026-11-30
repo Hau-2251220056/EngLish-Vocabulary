@@ -1780,25 +1780,32 @@ The 44 px control has an accessible count and red upper-right badge. Hide the
 badge for zero or unknown, distinguish unknown in the accessible name, and
 display 99+ for higher counts. The non-modal panel anchors below the bell at
 approximately 392 px desktop and spans the mobile header with safe insets.
-The panel fits its content up to the viewport height constraint. Only the list
-scrolls when additional items exceed that space. The heading, unread count,
+The list fits short content and has a 320 px maximum height, with less space
+on short viewports. Only the list scrolls. The heading, unread count,
 mark-all and close controls remain
 visible. Toggle by bell, close by Escape, outside pointer or close button.
 Escape and close restore trigger focus. Opening another header overlay closes
 the panel. The close button shows an X without a border or background in its
 normal state (HD-57). Its 44 px target and visible keyboard focus are preserved.
 
-Rows display full Vietnamese copy and relative time with semantic icons:
-orange flame for interruption, yellow trophy for a streak milestone and
-sky-blue book for a vocabulary milestone. Unread rows have a light sky
+Rows display full Vietnamese copy and relative time with standalone icons.
+An interruption uses a gray flame and shows **Bạn đã mất chuỗi {n} ngày**
+when its payload contains a valid historical length. Older or unavailable
+payloads use **Chuỗi học đã gián đoạn**. A streak milestone uses an orange
+flame for an active server-evaluated streak and a gray flame otherwise.
+Vocabulary milestones use a blue book. Unread rows have a light sky
 surface, semibold title and blue dot with accessible unread state.
-Opening the panel never marks items read. Selecting an unread item marks only
-that row and does not navigate. Read rows do not issue another mutation.
+Opening the panel never marks items read. Selecting an unread milestone or
+interruption marks only that row. The review CTA marks an unread reminder
+before opening `/review`. Read rows do not issue another mutation.
 Mark-all covers unloaded pages and is disabled when the unread count is zero.
 
-The panel loads three rows at a time (HD-56). **Xem thêm** appends the next three without
-discarding previous rows or resetting the list scroll. It disappears at end
-of list. Initial loading uses skeletons with unknown count. Empty copy is
+The panel loads three rows at a time (HD-56). Near the end of the list, the
+next cursor page is appended while the header stays fixed. An underfilled
+list also loads the next page. The native scrollbar uses a subtle blue
+thumb, and row insets balance with or without a visible scrollbar.
+The due-reminder CTA sits opposite its timestamp and can wrap on narrow
+screens. Initial loading uses skeletons with unknown count. Empty copy is
 **Chưa có thông báo.** and **Các thông báo mới sẽ xuất hiện tại đây.**
 Initial failure offers **Thử lại**. Background, pagination and read errors
 preserve existing rows and counts with scoped recovery controls. Pending

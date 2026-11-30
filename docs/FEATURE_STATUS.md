@@ -3171,3 +3171,28 @@ HUMAN authorized two local commits for the AI V1 changes and the agent skill
 metadata. Push, merge and deployment require separate authorization.
 Production activation remains subject to the
 [privacy and activation gates](plans/AI_INTEGRATION_V1_PLAN.md#privacy-and-activation-gates).
+
+## Prompts 355–360-R1 — Review Due Notification
+
+- **Review Due Notification.** HUMAN accepted the UI. Prompt 357 applied the
+  additive enum migration on guarded TEST. Prompts 357-R2 and 357-R4 verified
+  the recovered refresh concurrency and an authenticated browser flow through
+  the Review CTA. Prompts 358–358-R2 verified the final compact inbox with
+  mocked Chromium and HUMAN visual acceptance. Hosted Vercel's effective
+  refresh deadline remains **INCONCLUSIVE**.
+
+## Prompt 360-R3 — Notification client compatibility
+
+The Notification API opts in per request to `REVIEW_DUE`. Legacy clients
+keep legacy projection and exclude reminders from inbox pages, counts and
+read mutations. Capable clients retain the accepted reminder lifecycle.
+
+Production release remains **BLOCKED**. Guarded CI is pending.
+Independent Vercel promotions, effective
+API rewrite and header forwarding, actual hosted old-tab and new-tab behavior,
+old lazy-loaded assets, a verified compatible rollback artifact, hosted
+rollback with retained reminders, and effective deadlines under cold, warm
+and overlapping refreshes remain unverified. Production enum migration and
+verification that both AI flags are off require separate authorization. The
+baseline backend is unsafe after reminder writes.
+AI Production activation remains **BLOCKED**.
