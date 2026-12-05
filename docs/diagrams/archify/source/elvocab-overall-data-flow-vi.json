@@ -4,36 +4,70 @@
   "meta": {
     "title": "Luồng xử lý dữ liệu tổng thể của hệ thống ELVocab",
     "locale": "vi",
+    "baseline": {
+      "ref": "origin/main",
+      "commit": "e926bd1f9c29f8f0c7d704b3fc00a583dd22ee17"
+    },
     "output": "docs/diagrams/archify/overall-data-flow/vi/elvocab-overall-data-flow-vi.html",
-    "note": "Mô tả khái quát luồng xử lý; không phải mọi thao tác đều gọi Backend và không phải mọi request đều truy cập PostgreSQL."
+    "svg": "docs/diagrams/archify/overall-data-flow/vi/elvocab-overall-data-flow-vi.svg",
+    "png": "docs/diagrams/archify/overall-data-flow/vi/elvocab-overall-data-flow-vi.png",
+    "print": {
+      "view_box": [0, 0, 900, 735],
+      "width_mm": 160,
+      "height_mm": 130.666667,
+      "png_width_px": 3780,
+      "png_height_px": 3087
+    },
+    "notes": [
+      "Middleware xác thực có thể tra cứu phiên trước khi gọi Controller. Việc kiểm tra dữ liệu và quyền truy cập tài nguyên cũng có thể diễn ra trong Service.",
+      "Nhà cung cấp trình duyệt có thể xử lý âm thanh nhận diện từ xa. Luyện nói vẫn có thể gọi API để tải bộ từ.",
+      "Google Identity Services phục vụ đăng nhập Google. Supabase Storage lưu ảnh bìa bộ từ."
+    ]
   },
-  "components": [
-    { "id": "user", "label": "Người dùng", "role": "Khởi tạo thao tác" },
-    { "id": "frontend-ui", "label": "Giao diện React / Vite", "role": "Tiếp nhận thao tác và cập nhật trạng thái hiển thị" },
-    { "id": "local-processing", "label": "Xử lý cục bộ", "role": "Không gọi Backend khi thao tác chỉ cần trạng thái trình duyệt" },
-    { "id": "api-service", "label": "Axios / API service", "role": "Gửi HTTP request khi cần dữ liệu hoặc hành động phía server" },
-    { "id": "route-middleware", "label": "Express Route / Middleware", "role": "Định tuyến, xác thực, phân quyền và kiểm tra request" },
-    { "id": "controller", "label": "Controller", "role": "Nhận input, gọi Service và định dạng HTTP response" },
-    { "id": "service", "label": "Service", "role": "Xử lý nghiệp vụ; có thể trả kết quả mà không truy cập database" },
-    { "id": "repository-prisma", "label": "Repository / Prisma ORM", "role": "Truy vấn hoặc cập nhật dữ liệu khi nghiệp vụ yêu cầu" },
-    { "id": "postgresql", "label": "PostgreSQL", "role": "Lưu trữ dữ liệu lâu dài" },
-    { "id": "web-speech", "label": "Browser Web Speech API", "role": "Nhánh trình duyệt cho TTS / nhận diện giọng nói" }
+  "regions": [
+    { "id": "interaction", "label": "TƯƠNG TÁC" },
+    { "id": "browser", "label": "FRONTEND TRÌNH DUYỆT" },
+    { "id": "express", "label": "BACKEND · EXPRESS" },
+    { "id": "data", "label": "DỮ LIỆU" }
   ],
+  "components": [
+    { "id": "user", "region": "interaction", "label": "Người dùng" },
+    { "id": "react", "region": "browser", "label": "Giao diện React", "description": "Hiển thị và cập nhật giao diện" },
+    { "id": "local", "region": "browser", "label": "Xử lý cục bộ", "description": "Đổi trạng thái UI" },
+    { "id": "playback", "region": "browser", "label": "Phát âm mẫu" },
+    { "id": "recognition", "region": "browser", "label": "Nhận diện giọng nói" },
+    { "id": "axios", "region": "browser", "label": "Máy khách API (Axios)", "description": "Gửi và nhận HTTP" },
+    { "id": "routing", "region": "express", "label": "Định tuyến và Middleware", "description": "Kiểm tra theo route" },
+    { "id": "controller", "region": "express", "label": "Controller", "description": "Trả kết quả hoặc lỗi" },
+    { "id": "service", "region": "express", "label": "Service", "description": "Xử lý nghiệp vụ" },
+    { "id": "repository", "region": "express", "label": "Repository / Prisma", "description": "Truy cập dữ liệu" },
+    { "id": "postgresql", "region": "data", "label": "PostgreSQL", "description": "Supabase" }
+  ],
+  "http_boundary": {
+    "label": "Vercel /api",
+    "request": "Yêu cầu HTTPS",
+    "response": "Phản hồi HTTP"
+  },
   "connections": [
-    { "from": "user", "to": "frontend-ui", "label": "Thao tác trên giao diện" },
-    { "from": "frontend-ui", "to": "local-processing", "label": "Không cần API" },
-    { "from": "local-processing", "to": "frontend-ui", "label": "Cập nhật giao diện" },
-    { "from": "frontend-ui", "to": "api-service", "label": "Cần API" },
-    { "from": "api-service", "to": "route-middleware", "label": "HTTP request" },
-    { "from": "route-middleware", "to": "controller", "label": "Request hợp lệ / được phép" },
-    { "from": "route-middleware", "to": "api-service", "label": "Lỗi xác thực / phân quyền / request" },
-    { "from": "controller", "to": "service", "label": "Gọi xử lý nghiệp vụ" },
-    { "from": "service", "to": "repository-prisma", "label": "Cần truy cập dữ liệu" },
-    { "from": "repository-prisma", "to": "postgresql", "label": "Query / transaction" },
-    { "from": "service", "to": "controller", "label": "Kết quả hoặc lỗi; có thể không qua DB" },
-    { "from": "controller", "to": "api-service", "label": "HTTP response" },
-    { "from": "api-service", "to": "frontend-ui", "label": "Cập nhật trạng thái giao diện" },
-    { "from": "frontend-ui", "to": "web-speech", "label": "TTS / nhận diện giọng nói" },
-    { "from": "web-speech", "to": "frontend-ui", "label": "Kết quả tạm thời tại trình duyệt" }
+    { "id": "interact", "from": "user", "to": "react" },
+    { "id": "user-feedback", "from": "react", "to": "user" },
+    { "id": "local-action", "from": "react", "to": "local" },
+    { "id": "local-update", "from": "local", "to": "react" },
+    { "id": "play-audio", "from": "react", "to": "playback" },
+    { "id": "playback-status", "from": "playback", "to": "react" },
+    { "id": "start-recognition", "from": "react", "to": "recognition" },
+    { "id": "recognition-result", "from": "recognition", "to": "react" },
+    { "id": "call-api", "from": "react", "to": "axios", "label": "Gọi API" },
+    { "id": "update-ui", "from": "axios", "to": "react", "label": "Cập nhật UI" },
+    { "id": "request", "from": "axios", "to": "routing", "label": "Yêu cầu HTTPS", "via": "Vercel /api" },
+    { "id": "dispatch", "from": "routing", "to": "controller", "label": "Hợp lệ" },
+    { "id": "routing-error", "from": "routing", "to": "axios", "label": "Lỗi xác thực hoặc quyền", "via": "Phản hồi HTTP" },
+    { "id": "respond", "from": "controller", "to": "axios", "label": "Phản hồi HTTP", "via": "Vercel /api" },
+    { "id": "process", "from": "controller", "to": "service", "label": "Gọi" },
+    { "id": "service-result", "from": "service", "to": "controller", "label": "Kết quả / lỗi" },
+    { "id": "access-data", "from": "service", "to": "repository", "label": "Cần dữ liệu" },
+    { "id": "return-data", "from": "repository", "to": "service", "label": "Dữ liệu" },
+    { "id": "query", "from": "repository", "to": "postgresql", "label": "Truy vấn" },
+    { "id": "query-result", "from": "postgresql", "to": "repository", "label": "Kết quả" }
   ]
 }

@@ -6,8 +6,80 @@
   <meta name="generator" content="ELVocab diagram artifact based on Archify visual conventions">
   <title>Luồng xử lý dữ liệu tổng thể của hệ thống ELVocab</title>
   <style>
-    html,body{margin:0;min-height:100%;background:#e9eff8;font-family:"Segoe UI",Arial,sans-serif}main{box-sizing:border-box;max-width:1680px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px;color:#26364d}h1{font-size:18px;margin:0}a{padding:10px 16px;border-radius:10px;background:#2563eb;color:#fff;text-decoration:none;font-weight:650}.canvas{background:#fff;border-radius:16px;box-shadow:0 15px 45px #33415526;overflow:auto}.canvas img{display:block;width:100%;height:auto}
+    body {
+      margin: 0;
+      background: #e9eff8;
+      color: #26364d;
+      font: 16px/1.5 "Segoe UI", Arial, sans-serif;
+    }
+    main {
+      box-sizing: border-box;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+    }
+    nav {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    a {
+      padding: 6px 14px;
+      background: #2563eb;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    .download-help {
+      margin: 8px 0 16px;
+      text-align: center;
+    }
+    figure {
+      margin: 0 auto;
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 16px;
+      box-shadow: 0 15px 45px #33415526;
+    }
+    figcaption {
+      margin-top: 12px;
+    }
+    figcaption p {
+      margin: 6px 0 0;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 25mm 20mm 25mm 30mm; }
+      body { background: #fff; }
+      main { max-width: none; margin: 0; padding: 0; }
+      nav, .download-help { display: none; }
+      figure { max-width: 160mm; break-inside: avoid; }
+      img { border-radius: 0; box-shadow: none; }
+      figcaption { font-size: 10pt; }
+    }
   </style>
 </head>
-<body><main><header><h1>Sơ đồ luồng xử lý dữ liệu tổng thể của hệ thống ELVocab</h1><a href="elvocab-overall-data-flow-vi.svg" download>Tải SVG</a></header><div class="canvas"><img src="elvocab-overall-data-flow-vi.svg" alt="Luồng xử lý dữ liệu tổng thể của hệ thống ELVocab"></div></main></body>
+<body>
+  <main>
+    <nav aria-label="Tải sơ đồ">
+      <a href="elvocab-overall-data-flow-vi.svg" download target="_blank" rel="noopener">Tải SVG</a>
+      <a href="elvocab-overall-data-flow-vi.png" download target="_blank" rel="noopener">Tải PNG</a>
+    </nav>
+    <p class="download-help">Nếu trình duyệt mở ảnh trong tab mới, nhấn Ctrl+S để lưu tệp.</p>
+    <figure>
+      <img src="elvocab-overall-data-flow-vi.svg" width="900" height="735"
+        alt="Bốn vùng từ tương tác người dùng qua trình duyệt React và máy chủ Express đến PostgreSQL, với các nhánh xử lý cục bộ và giọng nói tại trình duyệt.">
+      <figcaption>
+        <strong>Luồng xử lý dữ liệu tổng thể của hệ thống ELVocab</strong>
+        <p>Middleware xác thực có thể tra cứu phiên trước khi gọi Controller. Việc kiểm tra dữ liệu và quyền truy cập tài nguyên cũng có thể diễn ra trong Service.</p>
+        <p>Nhà cung cấp trình duyệt có thể xử lý âm thanh nhận diện từ xa. Luyện nói vẫn có thể gọi API để tải bộ từ.</p>
+        <p>Google Identity Services phục vụ đăng nhập Google. Supabase Storage lưu ảnh bìa bộ từ.</p>
+      </figcaption>
+    </figure>
+  </main>
+</body>
 </html>
